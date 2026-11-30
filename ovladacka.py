@@ -1,25 +1,16 @@
-import argparse
 import logging
 import queue
 import time
 import keyboard_manager
+from cli import CONFIG_FILE, parse_args
 from connection import btle_connection, connection_config_reader
 from data_parsers import incoming_data_processor, packet_definition_reader
 from data_writers import input_data_writer
 
 logger = logging.getLogger(__name__)
 
-CONFIG_FILE = 'connection.json'
 PACKET_DEF_FILE = 'packet_definition.json'
 NOTIFICATION_TIMEOUT = 0.001
-
-
-def parse_args(argv=None):
-    """Parse command line arguments"""
-    parser = argparse.ArgumentParser(description='Control the wallckr robot and record the data it sends back')
-    parser.add_argument('-c', '--config', default=CONFIG_FILE,
-                        help=f'path to the connection configuration file (default: {CONFIG_FILE})')
-    return parser.parse_args(argv)
 
 
 def main(config_file=CONFIG_FILE):
