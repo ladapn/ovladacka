@@ -24,10 +24,17 @@ wallckr uses an HM-10 module with one characteristic for both directions; for it
 #### Normal mode
 `$ python ovladacka.py`
 
-By default, the connection configuration is read from `connection.json`. To use a different configuration file, 
-pass it with `-c`/`--config`:
+By default, `connection.json` and `packet_definition.json` are read from the ovladacka folder, wherever you run it 
+from. To use different files, pass them on the command line:
 
-`$ python ovladacka.py --config my_robot.json`
+| Option                                | File                     |
+|---------------------------------------|--------------------------|
+| `-c FILE`, `--config FILE`            | connection configuration |
+| `-p FILE`, `--packet-definition FILE` | packet definition        |
+
+`$ python ovladacka.py -c my_robot.json -p my_packets.json`
+
+Robot data is written to `robot_outputs/` in the current folder.
 #### Simulation mode
 Coming soon... 
 

@@ -2,18 +2,17 @@ import logging
 import queue
 import time
 import keyboard_manager
-from cli import CONFIG_FILE, parse_args
+from cli import CONFIG_FILE, PACKET_DEF_FILE, parse_args
 from connection import btle_connection, connection_config_reader
 from data_parsers import incoming_data_processor, packet_definition_reader
 from data_writers import input_data_writer
 
 logger = logging.getLogger(__name__)
 
-PACKET_DEF_FILE = 'packet_definition.json'
 NOTIFICATION_TIMEOUT = 0.001
 
 
-def main(config_file=CONFIG_FILE):
+def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE):
     """Main entry point for the robot controller application"""
     incoming_data_queue = queue.Queue()
 
@@ -39,7 +38,7 @@ def main(config_file=CONFIG_FILE):
         return
 
     # Load packet definition
-    packet_def = packet_definition_reader.read_packet_definition(PACKET_DEF_FILE)
+    packet_def = packet_definition_reader.read_packet_definition(packet_def_file)
     if not packet_def:
         logger.error('Cannot load packet definition')
         return
@@ -86,4 +85,4 @@ def _main_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
 if __name__ == '__main__':
     args = parse_args()
     logging.basicConfig(level=logging.INFO)
-    main(args.config)
+    main(args.config, args.packet_definition)
