@@ -23,6 +23,11 @@ wallckr uses an HM-10 module with one characteristic for both directions; for it
 ### Run it
 #### Normal mode
 `$ python ovladacka.py`
+
+By default, the connection configuration is read from `connection.json`. To use a different configuration file, 
+pass it with `-c`/`--config`:
+
+`$ python ovladacka.py --config my_robot.json`
 #### Simulation mode
 Coming soon... 
 

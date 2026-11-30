@@ -1,3 +1,4 @@
+import argparse
 import logging
 import queue
 import time
@@ -13,12 +14,20 @@ PACKET_DEF_FILE = 'packet_definition.json'
 NOTIFICATION_TIMEOUT = 0.001
 
 
-def main():
+def parse_args(argv=None):
+    """Parse command line arguments"""
+    parser = argparse.ArgumentParser(description='Control the wallckr robot and record the data it sends back')
+    parser.add_argument('-c', '--config', default=CONFIG_FILE,
+                        help=f'path to the connection configuration file (default: {CONFIG_FILE})')
+    return parser.parse_args(argv)
+
+
+def main(config_file=CONFIG_FILE):
     """Main entry point for the robot controller application"""
     incoming_data_queue = queue.Queue()
 
     # Load and validate configuration
-    config = connection_config_reader.read_connection_configuration(CONFIG_FILE)
+    config = connection_config_reader.read_connection_configuration(config_file)
     if not config:
         logger.error('Cannot continue without connection configuration')
         return
@@ -84,5 +93,6 @@ def _main_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
 
 
 if __name__ == '__main__':
+    args = parse_args()
     logging.basicConfig(level=logging.INFO)
-    main()
+    main(args.config)
