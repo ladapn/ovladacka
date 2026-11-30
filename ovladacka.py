@@ -2,23 +2,23 @@ import logging
 import queue
 import time
 import keyboard_manager
+from cli import CONFIG_FILE, parse_args
 from connection import btle_connection, connection_config_reader
 from data_parsers import incoming_data_processor, packet_definition_reader
 from data_writers import input_data_writer
 
 logger = logging.getLogger(__name__)
 
-CONFIG_FILE = 'connection.json'
 PACKET_DEF_FILE = 'packet_definition.json'
 NOTIFICATION_TIMEOUT = 0.001
 
 
-def main():
+def main(config_file=CONFIG_FILE):
     """Main entry point for the robot controller application"""
     incoming_data_queue = queue.Queue()
 
     # Load and validate configuration
-    config = connection_config_reader.read_connection_configuration(CONFIG_FILE)
+    config = connection_config_reader.read_connection_configuration(config_file)
     if not config:
         logger.error('Cannot continue without connection configuration')
         return
@@ -84,5 +84,6 @@ def _main_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
 
 
 if __name__ == '__main__':
+    args = parse_args()
     logging.basicConfig(level=logging.INFO)
-    main()
+    main(args.config)
