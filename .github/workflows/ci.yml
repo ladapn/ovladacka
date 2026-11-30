@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install ruff
+      - run: ruff check --output-format=github .
+
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      # Let PyQt6 load without a display
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.*
+
+      - name: Install Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libxkbcommon0 libfontconfig1 libglib2.0-0
+
+      # requirements.txt was locked on Linux and pins the Linux-only dbus-fast,
+      # so other platforms resolve from requirements.in instead.
+      - name: Install dependencies (Linux, locked)
+        if: runner.os == 'Linux'
+        run: pip install -r requirements.txt pytest
+      - name: Install dependencies (Windows/macOS)
+        if: runner.os != 'Linux'
+        run: pip install -r requirements.in pytest
+
+      - name: Import smoke test
+        run: python -c "import ovladacka, keyboard_manager, connection.btle_connection, connection.simulated_connection"
+
+      - name: Run tests
+        run: python -m pytest -v

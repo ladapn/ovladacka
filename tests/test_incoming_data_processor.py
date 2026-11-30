@@ -48,8 +48,7 @@ class InputDataProcessorTestCase(unittest.TestCase):
                                   "length": 16}
                              }
         input_data_processor = incoming_data_processor.InputDataProcessor(packet_definition)
-        processed_data = input_data_processor. \
-            process_incoming_data(data=b'd\xc3\x89\x00\x00u\x00\x00\x006')
+        input_data_processor.process_incoming_data(data=b'd\xc3\x89\x00\x00u\x00\x00\x006')
         self.assertTrue('Broken checksum found, Packet ID: 100' in mock_stdout.getvalue())
 
 
