@@ -2,7 +2,7 @@ import logging
 import queue
 import time
 import keyboard_manager
-from cli import CONFIG_FILE, PACKET_DEF_FILE, parse_args
+from cli import CONFIG_FILE, OUTPUT_DIR, PACKET_DEF_FILE, parse_args
 from connection import btle_connection, connection_config_reader
 from data_parsers import incoming_data_processor, packet_definition_reader
 from data_writers import input_data_writer
@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 NOTIFICATION_TIMEOUT = 0.001
 
 
-def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE):
+def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OUTPUT_DIR):
     """Main entry point for the robot controller application"""
     incoming_data_queue = queue.Queue()
 
@@ -46,11 +46,12 @@ def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE):
     # Create data processor and writer
     data_processor = incoming_data_processor.InputDataProcessor(packet_def)
     time_str = time.strftime("%Y-%m-%d-%H-%M-%S")
-    data_writer = input_data_writer.InputDataWriter(
-        packet_def,
-        input_data_writer.prepare_output_folder(time_str),
-        time_str
-    )
+    try:
+        output_path = input_data_writer.prepare_output_folder(time_str, output_dir)
+    except OSError as e:
+        logger.error(f'Cannot create output folder in "{output_dir}": {e}')
+        return
+    data_writer = input_data_writer.InputDataWriter(packet_def, output_path, time_str)
 
     key_mgr = keyboard_manager.KeyboardManager()
 
@@ -85,4 +86,4 @@ def _main_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
 if __name__ == '__main__':
     args = parse_args()
     logging.basicConfig(level=logging.INFO)
-    main(args.config, args.packet_definition)
+    main(args.config, args.packet_definition, args.output_dir)

@@ -34,7 +34,10 @@ from. To use different files, pass them on the command line:
 
 `$ python ovladacka.py -c my_robot.json -p my_packets.json`
 
-Robot data is written to `robot_outputs/` in the current folder.
+Robot data is written to `robot_outputs/` in the current folder, one subfolder per run. Use `-o DIR`/`--output-dir DIR` 
+to write it somewhere else:
+
+`$ python ovladacka.py -o ~/wallckr_data`
 #### Simulation mode
 Coming soon... 
 
