@@ -1,6 +1,9 @@
 import csv
-import pandas as pd
 from abc import ABC, abstractmethod
+
+# Number of incomplete ultrasound rows held in memory; when exceeded, the oldest one is written without waiting for its
+# missing measurements (e.g. a sensor that stopped reporting)
+MAX_PENDING_ROWS = 8
 
 
 class PacketWriter(ABC):
@@ -26,52 +29,65 @@ class PacketWriter(ABC):
 
 class USNDPacketWriter(PacketWriter):
     """
-    Writer for ultrasound measurement packets
+    Writer for ultrasound measurement packets. Measurements with the same timestamp are aggregated into one csv row,
+    which is written to disk as soon as it is complete, so that data are not lost if the program terminates abruptly
     """
     def __init__(self, path, usnd_packet_ids):
         """
         Constructor method
         :param path: path including name of the output file without extension
-        :param usnd_packet_ids: list of all packet ids that can contain ultrasound measurement data
+        :param usnd_packet_ids: list of all packet ids that can contain ultrasound measurement data, in order of
+        columns front, right_front, right_center, right_back
         """
-        self.data_frame_dict = {}
+        # Rows not written yet, keyed by timestamp, in order of their first measurement
+        self.pending_rows = {}
         self.usnd_packet_ids = usnd_packet_ids
         self.closed = False
-        self.path = path
+        self.usnd_file = open(path + '.csv', 'w', newline='')
+        self.usnd_csv = csv.writer(self.usnd_file)
+        self.usnd_csv.writerow(['tick_ms', 'front', 'right_front', 'right_center', 'right_back', 'right_min'])
+        self.usnd_file.flush()
 
     def write_packet(self, packet_id, packet_data):
         """
-        Add measurement to measurement database
+        Add measurement to its row; once the row is complete, write it (and any older incomplete rows) to the file.
+        If more than MAX_PENDING_ROWS rows are incomplete, write the oldest one anyway
         :param packet_id: packet id
         :param packet_data: list of values of packet fields
         """
-        # TODO: work directly with DataFrame
         timestamp = packet_data[1]
         measurement = packet_data[2]
-        if timestamp in self.data_frame_dict:
-            self.data_frame_dict[timestamp][packet_id] = measurement
-        else:
-            self.data_frame_dict[timestamp] = dict.fromkeys(self.usnd_packet_ids, None)
-            self.data_frame_dict[timestamp][packet_id] = measurement
+        if timestamp not in self.pending_rows:
+            self.pending_rows[timestamp] = dict.fromkeys(self.usnd_packet_ids, None)
+        self.pending_rows[timestamp][packet_id] = measurement
+
+        if None not in self.pending_rows[timestamp].values():
+            # Older rows still missing a measurement are not going to be completed anymore, write them as well
+            self._write_rows_until(timestamp)
+        elif len(self.pending_rows) > MAX_PENDING_ROWS:
+            # Do not wait forever for measurements that may never come, write the oldest row
+            self._write_rows_until(next(iter(self.pending_rows)))
+
+    def _write_rows_until(self, last_timestamp=None):
+        """
+        Write pending rows in order up to and including the one with last_timestamp (all rows if None) and flush
+        """
+        for timestamp in list(self.pending_rows):
+            measurements = list(self.pending_rows.pop(timestamp).values())
+            right_values = [value for value in measurements[1:] if value is not None]
+            right_min = min(right_values) if right_values else None
+            self.usnd_csv.writerow([timestamp] + measurements + [right_min])
+            if timestamp == last_timestamp:
+                break
+        self.usnd_file.flush()
 
     def close(self):
         """
-        Dump measurement database to csv file
+        Write remaining incomplete rows and close the output csv file
         """
         if not self.closed:
-            if self.data_frame_dict:
-                data_frame = pd.DataFrame(self.data_frame_dict)
-                data_frame = data_frame.transpose()
-                data_frame.index.name = 'tick_ms'
-                # Add a column containing minimum of the other columns
-                data_frame.columns = ['front', 'right_front', 'right_center', 'right_back']
-                data_frame['right_min'] = data_frame[['right_front', 'right_center', 'right_back']].min(axis=1)
-            else:
-                data_frame = pd.DataFrame(columns=['front', 'right_front', 'right_center', 'right_back'])
-                data_frame.index.name = 'tick_ms'
-                data_frame['right_min'] = pd.Series(dtype=float)
-
-            data_frame.to_csv(self.path + '.csv')
+            self._write_rows_until()
+            self.usnd_file.close()
             self.closed = True
 
 
@@ -88,12 +104,13 @@ class StatusPacketWriter(PacketWriter):
 
     def write_packet(self, packet_id, packet_data):
         """
-        Write packet data to csv file
+        Write packet data to csv file and flush it, so that data are not lost if the program terminates abruptly
         :param int packet_id: packed id, currently not used
         :param packet_data: list of values of packet fields
         :return:
         """
         self.status_csv.writerow(packet_data)
+        self.status_file.flush()
 
     def close(self):
         """
