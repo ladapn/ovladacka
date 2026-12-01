@@ -5,15 +5,20 @@ import pathlib
 def prepare_output_folder(data_folder_name, master_folder_name='robot_outputs'):
     """
     Create output folder structure. If the folders do not exist yet, create them
-    :param data_folder_name: name of a folder to hold files with robot data for each run of ovladacka
+    :param data_folder_name: name of a folder to hold files with robot data for each run of ovladacka; must be a
+    relative path so that it stays inside master_folder_name
     :param master_folder_name: name of folder to hold all data folders from all runs of ovladacka, defaults to
-    "robot_outputs"
-    :return: string form of path to data folder - i.e. "master_folder_name/data_folder_name/"
+    "robot_outputs"; an empty name means the current folder
+    :return: pathlib.Path of the data folder - i.e. "master_folder_name/data_folder_name"
+    :raises ValueError: if data_folder_name is an absolute path
     """
-    path = pathlib.Path(master_folder_name + '/' + data_folder_name)
+    if pathlib.PurePath(data_folder_name).is_absolute():
+        raise ValueError(f'Data folder name must be relative, got "{data_folder_name}"')
+
+    path = pathlib.Path(master_folder_name) / data_folder_name
     path.mkdir(parents=True, exist_ok=True)
 
-    return master_folder_name + '/' + data_folder_name + '/'
+    return path
 
 
 class InputDataWriter:
@@ -26,7 +31,7 @@ class InputDataWriter:
         :param packet_info: dictionary of dictionaries, where first key is packet id, second is packet information type.
         At least "writer", "name" and "header" second keys must be present. See doc/packet_definition.md for more
         information on these fields
-        :param str path: path folder to hold all output files
+        :param path: folder to hold all output files (str or pathlib.Path)
         :param str filename_prefix: common prefix for names of all output files
         """
         self.id_to_writer = {}
@@ -35,16 +40,16 @@ class InputDataWriter:
         usnd_packet_ids = [100, 101, 102, 103]
         usnd_writer = None
 
+        path = pathlib.Path(path)
+
         for packet_id in packet_info:
+            file_path = str(path / (filename_prefix + '_' + packet_info[packet_id]['name']))
             if packet_info[packet_id]['writer'] == 'generic':
-                self.id_to_writer[packet_id] = packet_writer.StatusPacketWriter(path + filename_prefix + '_' +
-                                                                                packet_info[packet_id]['name'],
+                self.id_to_writer[packet_id] = packet_writer.StatusPacketWriter(file_path,
                                                                                 packet_info[packet_id]['header'])
             elif packet_info[packet_id]['writer'] == 'ultrasound':
                 if not usnd_writer:
-                    usnd_writer = packet_writer.USNDPacketWriter(path + filename_prefix + '_' +
-                                                                 packet_info[packet_id]['name'],
-                                                                 usnd_packet_ids)
+                    usnd_writer = packet_writer.USNDPacketWriter(file_path, usnd_packet_ids)
 
                 self.id_to_writer[packet_id] = usnd_writer
 
