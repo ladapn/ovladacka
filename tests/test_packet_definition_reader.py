@@ -66,6 +66,42 @@ class TestReadPacketDefinition(unittest.TestCase):
         self._assert_invalid([self._generic(id=[])], '"id" must be')
         self._assert_invalid([self._generic(id='80')], '"id" must be')
 
+    def test_id_out_of_range(self):
+        self._assert_invalid([self._generic(id=[256])], 'range 0-255')
+        self._assert_invalid([self._generic(id=-1)], 'range 0-255')
+
+    def test_id_range_boundaries(self):
+        path = self._write(json.dumps([self._generic(id=[0, 255])]))
+        self.assertEqual(sorted(packet_definition_reader.read_packet_definition(path)), [0, 255])
+
+    def test_ultrasound_without_header_uses_legacy_columns(self):
+        definition = self._ultrasound(id=[100, 101, 102, 103])
+        del definition['header']
+        path = self._write(json.dumps([definition]))
+        with self.assertLogs(packet_definition_reader.logger, 'WARNING') as logs:
+            packet_info = packet_definition_reader.read_packet_definition(path)
+        self.assertIn('no "header"', logs.output[0])
+        self.assertEqual(sorted(packet_info), [100, 101, 102, 103])
+        for packet_id in packet_info:
+            self.assertEqual(packet_info[packet_id]['header'],
+                             ['front', 'right_front', 'right_center', 'right_back'])
+
+    def test_ultrasound_without_header_wrong_id_count(self):
+        definition = self._ultrasound(id=[100, 101, 102])
+        del definition['header']
+        self._assert_invalid([definition], 'missing required key(s): header')
+
+    def test_generic_without_header(self):
+        definition = self._generic(id=[1, 2, 3, 4])
+        del definition['header']
+        self._assert_invalid([definition], 'missing required key(s): header')
+
+    def test_ultrasound_single_id(self):
+        self._assert_invalid([self._ultrasound(id=[100], header=['front'])], 'at least 2 packet ids')
+
+    def test_ultrasound_too_few_fields(self):
+        self._assert_invalid([self._ultrasound(structure='<BB', length=2)], 'at least 3 fields')
+
     def test_unknown_writer(self):
         self._assert_invalid([self._generic(writer='fancy')], 'unknown writer "fancy"')
 

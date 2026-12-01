@@ -6,6 +6,8 @@ logger = logging.getLogger(__name__)
 
 REQUIRED_KEYS = ('id', 'name', 'structure', 'length', 'writer', 'header')
 KNOWN_WRITERS = ('generic', 'ultrasound')
+# Column names used by the ultrasound writer before they could be set by "header" (ids 100-103 were hard-coded)
+LEGACY_USND_HEADER = ['front', 'right_front', 'right_center', 'right_back']
 
 
 class PacketDefinitionError(Exception):
@@ -21,10 +23,17 @@ def _validate_definition(index, definition):
     :param int index: position of the definition in the file, used in error messages
     :param definition: the definition to check
     :raise PacketDefinitionError: if the definition is not valid
-    :return: list of packet ids the definition applies to
+    :return: tuple of list of packet ids the definition applies to and the definition itself (with a default "header"
+    filled in if the ultrasound writer is used without it)
     """
     if not isinstance(definition, dict):
         raise PacketDefinitionError(f'Packet definition #{index} is not a JSON object')
+
+    if ('header' not in definition and definition.get('writer') == 'ultrasound' and 'id' in definition and
+            isinstance(definition['id'], list) and len(definition['id']) == len(LEGACY_USND_HEADER)):
+        logger.warning(f'Packet definition "{definition.get("name", f"#{index}")}": no "header", using '
+                       f'{LEGACY_USND_HEADER}')
+        definition = {**definition, 'header': LEGACY_USND_HEADER}
 
     missing = [key for key in REQUIRED_KEYS if key not in definition]
     if missing:
@@ -32,9 +41,10 @@ def _validate_definition(index, definition):
 
     name = definition['name']
     ids = definition['id'] if isinstance(definition['id'], list) else [definition['id']]
-    if not ids or not all(isinstance(packet_id, int) and not isinstance(packet_id, bool) for packet_id in ids):
+    if not ids or not all(isinstance(packet_id, int) and not isinstance(packet_id, bool) and 0 <= packet_id <= 255
+                          for packet_id in ids):
         raise PacketDefinitionError(f'Packet definition "{name}": "id" must be an integer or a non-empty list of '
-                                    f'integers')
+                                    f'integers, each in range 0-255')
 
     writer = definition['writer']
     if writer not in KNOWN_WRITERS:
@@ -60,11 +70,18 @@ def _validate_definition(index, definition):
         raise PacketDefinitionError(f'Packet definition "{name}": header has {len(header)} columns, but structure '
                                     f'"{structure}" has {field_count} fields')
 
-    if writer == 'ultrasound' and len(header) != len(ids):
-        raise PacketDefinitionError(f'Packet definition "{name}": header has {len(header)} columns, but there are '
-                                    f'{len(ids)} ultrasound packet ids')
+    if writer == 'ultrasound':
+        if len(ids) < 2:
+            raise PacketDefinitionError(f'Packet definition "{name}": writer "ultrasound" needs at least 2 packet ids '
+                                        f'(front and at least one side sensor), got {len(ids)}')
+        if field_count < 3:
+            raise PacketDefinitionError(f'Packet definition "{name}": writer "ultrasound" needs a structure with at '
+                                        f'least 3 fields (id, tick_ms, measurement), "{structure}" has {field_count}')
+        if len(header) != len(ids):
+            raise PacketDefinitionError(f'Packet definition "{name}": header has {len(header)} columns, but there are '
+                                        f'{len(ids)} ultrasound packet ids')
 
-    return ids
+    return ids, definition
 
 
 def read_packet_definition(definition_file_name):
@@ -91,7 +108,7 @@ def read_packet_definition(definition_file_name):
         id_to_packet_info = {}
         ultrasound_definitions = 0
         for index, d in enumerate(definitions):
-            ids = _validate_definition(index, d)
+            ids, d = _validate_definition(index, d)
 
             if d['writer'] == 'ultrasound':
                 ultrasound_definitions += 1

@@ -22,7 +22,8 @@ explain its content based on a simple example.
 ]
 ```
 ## id
-List of packet ids sharing below defined information
+List of packet ids sharing below defined information (a single integer is accepted too). Each id must be in range 0-255,
+as the packet id is a single byte.
 ## name
 Name of the packet or group of packets. It is used as a suffix for the name of the file to hold packet data. 
 ## structure
@@ -32,10 +33,12 @@ Recipe how to parse the actual packet. Syntax of Python's struct module is used 
 Length of the packet data - total number of bytes a packet consists of.   
 
 ## header
-Names of columns of the output csv file to hold parsed packet data. This field is mandatory.
-- "generic" writer: one name per field of "structure".
+Names of columns of the output csv file to hold parsed packet data.
+- "generic" writer: mandatory, one name per field of "structure".
 - "ultrasound" writer: one name per packet id, in the same order as "id" - the measurement from the n-th id goes to the
-n-th column. The first id/column is the front sensor, the remaining ones are side sensors.
+n-th column. The first id/column is the front sensor, the remaining ones are side sensors. If omitted and there are
+exactly 4 ids, it defaults to `["front", "right_front", "right_center", "right_back"]` (a warning is logged); otherwise
+it is mandatory.
 
 ## writer
 Class to process and write raw packet data. Currently, the following classes are defined:
@@ -49,10 +52,16 @@ further processing is performed.
 
 # Validation
 The file is checked when ovladacka starts. It fails to start with an error message describing the problem if:
-- any of "id", "name", "structure", "length", "writer" or "header" is missing,
+- the top level element is not a list, or any of its elements is not an object,
+- any of "id", "name", "structure", "length", "writer" or "header" is missing (for the "ultrasound" writer with 4 ids,
+"header" has a default, see above),
+- "id" is not an integer or a non-empty list of integers, or any id is outside range 0-255,
 - "writer" is not one of the writers listed above,
 - "structure" is not a valid struct format string, or its size (`struct.calcsize`) differs from "length",
+- "header" is not a list of strings,
 - the number of "header" columns doesn't match the number of fields ("generic") or of ids ("ultrasound"),
+- an "ultrasound" definition has fewer than 2 ids, or its "structure" has fewer than 3 fields (id, tick_ms, measurement),
+- more than one definition uses the "ultrasound" writer,
 - a packet id is defined more than once.
 
 # Adding new packet
