@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ovladacka"
+version = "0.1.0"
+description = "Control the wallckr robot and record the data it sends back"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas",
+    "PyQt6",
+    "bleak",
+]
+
+[project.scripts]
+ovladacka = "ovladacka:run"
+
+[tool.setuptools]
+py-modules = ["cli", "keyboard_manager", "ovladacka"]
+packages = ["connection", "data_parsers", "data_writers"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

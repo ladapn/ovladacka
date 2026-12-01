@@ -109,7 +109,12 @@ def _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
             data_writer.write(processed_data)
 
 
-if __name__ == '__main__':
+def run():
+    """Command line entry point"""
     args = parse_args()
     logging.basicConfig(level=logging.INFO)
     main(args.config, args.packet_definition, args.output_dir)
+
+
+if __name__ == '__main__':
+    run()
