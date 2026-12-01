@@ -5,11 +5,16 @@ import pathlib
 def prepare_output_folder(data_folder_name, master_folder_name='robot_outputs'):
     """
     Create output folder structure. If the folders do not exist yet, create them
-    :param data_folder_name: name of a folder to hold files with robot data for each run of ovladacka
+    :param data_folder_name: name of a folder to hold files with robot data for each run of ovladacka; must be a
+    relative path so that it stays inside master_folder_name
     :param master_folder_name: name of folder to hold all data folders from all runs of ovladacka, defaults to
-    "robot_outputs"
+    "robot_outputs"; an empty name means the current folder
     :return: pathlib.Path of the data folder - i.e. "master_folder_name/data_folder_name"
+    :raises ValueError: if data_folder_name is an absolute path
     """
+    if pathlib.PurePath(data_folder_name).is_absolute():
+        raise ValueError(f'Data folder name must be relative, got "{data_folder_name}"')
+
     path = pathlib.Path(master_folder_name) / data_folder_name
     path.mkdir(parents=True, exist_ok=True)
 

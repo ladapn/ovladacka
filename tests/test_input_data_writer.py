@@ -67,10 +67,6 @@ class InputDataWriterTestCase(unittest.TestCase):
         self.assertEqual(actual, expected)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class TestPrepareOutputFolder(unittest.TestCase):
     def test_creates_nested_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -81,5 +77,24 @@ class TestPrepareOutputFolder(unittest.TestCase):
     def test_trailing_separator_does_not_double(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = input_data_writer.prepare_output_folder('run1', os.path.join(tmp, 'out') + '/')
-            self.assertNotIn('//', str(path))
+            self.assertEqual(path, pathlib.Path(tmp, 'out', 'run1'))
             self.assertTrue(path.is_dir())
+
+    def test_absolute_data_folder_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                input_data_writer.prepare_output_folder(os.path.join(tmp, 'run1'), os.path.join(tmp, 'out'))
+            self.assertFalse(os.path.exists(os.path.join(tmp, 'out')))
+
+    def test_empty_master_folder_means_current_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cwd = os.getcwd()
+            os.chdir(tmp)
+            self.addCleanup(os.chdir, cwd)
+            path = input_data_writer.prepare_output_folder('run1', '')
+            self.assertEqual(path, pathlib.Path('run1'))
+            self.assertTrue(pathlib.Path(tmp, 'run1').is_dir())
+
+
+if __name__ == '__main__':
+    unittest.main()
