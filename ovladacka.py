@@ -1,4 +1,5 @@
 import logging
+import os
 import queue
 import time
 import keyboard_manager
@@ -46,12 +47,13 @@ def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OU
     # Create data processor and writer
     data_processor = incoming_data_processor.InputDataProcessor(packet_def)
     time_str = time.strftime("%Y-%m-%d-%H-%M-%S")
+    output_dir = os.path.expanduser(output_dir)
     try:
         output_path = input_data_writer.prepare_output_folder(time_str, output_dir)
+        data_writer = input_data_writer.InputDataWriter(packet_def, output_path, time_str)
     except OSError as e:
-        logger.error(f'Cannot create output folder in "{output_dir}": {e}')
+        logger.error(f'Cannot write robot data to "{output_dir}": {e}')
         return
-    data_writer = input_data_writer.InputDataWriter(packet_def, output_path, time_str)
 
     key_mgr = keyboard_manager.KeyboardManager()
 
