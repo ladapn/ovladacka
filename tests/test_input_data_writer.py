@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 from data_writers import input_data_writer
 import pathlib
@@ -67,3 +69,17 @@ class InputDataWriterTestCase(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestPrepareOutputFolder(unittest.TestCase):
+    def test_creates_nested_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = input_data_writer.prepare_output_folder('run1', os.path.join(tmp, 'out'))
+            self.assertEqual(path, pathlib.Path(tmp, 'out', 'run1'))
+            self.assertTrue(path.is_dir())
+
+    def test_trailing_separator_does_not_double(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = input_data_writer.prepare_output_folder('run1', os.path.join(tmp, 'out') + '/')
+            self.assertNotIn('//', str(path))
+            self.assertTrue(path.is_dir())
