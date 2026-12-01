@@ -38,6 +38,8 @@ Robot data is written to `robot_outputs/` in the current folder, one subfolder p
 to write it somewhere else:
 
 `$ python ovladacka.py -o ~/wallckr_data`
+
+Use `-v`/`--verbose` to also show debug messages, such as every burst of raw data received from the robot.
 #### Simulation mode
 Coming soon... 
 

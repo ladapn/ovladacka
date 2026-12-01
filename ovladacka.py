@@ -111,5 +111,5 @@ def _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
 
 if __name__ == '__main__':
     args = parse_args()
-    logging.basicConfig(level=logging.INFO)
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO)
     main(args.config, args.packet_definition, args.output_dir)

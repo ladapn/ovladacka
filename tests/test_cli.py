@@ -29,6 +29,11 @@ class TestParseArgs(unittest.TestCase):
         self.assertEqual(cli.parse_args(['-p', 'p.json']).packet_definition, 'p.json')
         self.assertEqual(cli.parse_args(['--packet-definition', 'p.json']).packet_definition, 'p.json')
 
+    def test_verbose_option(self):
+        self.assertFalse(cli.parse_args([]).verbose)
+        self.assertTrue(cli.parse_args(['-v']).verbose)
+        self.assertTrue(cli.parse_args(['--verbose']).verbose)
+
 
 if __name__ == '__main__':
     unittest.main()
