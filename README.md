@@ -5,7 +5,12 @@ ovladacka is a simple tool to control [wallckr](https://github.com/ladapn/wallck
 ### Clone this repository
 `$ git clone https://github.com/ladapn/ovladacka.git`
 ### Install dependencies
+Requires Python 3.11+.
+
 `$ pip install -r requirements.txt`
+
+ovladacka opens a Qt window, so it needs a graphical session. On Linux with X11, Qt also needs the system package 
+`libxcb-cursor0` (e.g. `$ sudo apt install libxcb-cursor0`).
 ### Configure robot connection
 NOTE: if you wish to work only in simulation mode, you can skip this part
 
@@ -68,8 +73,8 @@ divided into simple packets. These packets are received, decoded and written to 
 
 ## Known issues
 ### Keyboard window may not get focus on Wayland
-Wayland compositors do not let applications take focus by themselves, so the keyboard window may open without it and 
-key presses are not captured. Workaround: click the window before pressing any keys.
+Depending on the compositor, the keyboard window may open without focus, and then key presses are not captured. 
+Workaround: click the window before pressing any keys.
 
 ## TODO
 - implement simulation mode so that ovladacka can be run without connection to the actual robot
