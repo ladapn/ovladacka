@@ -5,6 +5,7 @@ import time
 import keyboard_manager
 from cli import CONFIG_FILE, OUTPUT_DIR, PACKET_DEF_FILE, parse_args
 from connection import btle_connection, connection_config_reader
+from connection.robot_connection import ConnectionLostError
 from data_parsers import incoming_data_processor, packet_definition_reader
 from data_writers import input_data_writer
 
@@ -62,6 +63,9 @@ def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OU
         with robot_conn, key_mgr, data_writer:
             logger.info('Successfully connected to Robot via BLE')
             _main_loop(robot_conn, key_mgr, data_processor, data_writer, incoming_data_queue)
+    except ConnectionLostError as e:
+        logger.error(f'Lost connection to robot: {e}. Data received until then were saved to "{output_path}".')
+        return
     except RuntimeError as e:
         logger.error(f'Connection error: {e}')
         return

@@ -1,12 +1,13 @@
 import asyncio
-import queue
+import concurrent.futures
 import threading
 import time
 from bleak import BleakClient, BleakScanner
-from connection.robot_connection import RobotConnection
+from connection.robot_connection import ConnectionLostError, RobotConnection
 
 DEFAULT_NAME = 'wallckr'
 SCAN_TIMEOUT = 10.0
+WRITE_TIMEOUT = 2.0
 
 
 def characteristic_uuids(btle_config):
@@ -51,11 +52,18 @@ class BTLEConnection(RobotConnection):
         self.loop = None
         self.thread = None
         self._connected = False
+        self._disconnecting = False
 
     def _notification_handler(self, sender, data):
         """Callback for BLE notifications"""
         self.incoming_data_queue.put(data)
         self._data_event.set()
+
+    def _disconnected_handler(self, client):
+        """Callback for the peripheral disconnecting, e.g. when the robot goes out of range or is switched off"""
+        if self._connected and not self._disconnecting:
+            print('Robot disconnected')
+        self._connected = False
 
     def _run_async_loop(self):
         """Run the asyncio event loop in a background thread"""
@@ -142,7 +150,7 @@ class BTLEConnection(RobotConnection):
                 print(f'No device named "{self.name}" found')
                 return False
 
-            self.client = BleakClient(device)
+            self.client = BleakClient(device, disconnected_callback=self._disconnected_handler)
             await self.client.connect()
             await self.client.start_notify(self.notify_uuid, self._notification_handler)
             return True
@@ -156,7 +164,11 @@ class BTLEConnection(RobotConnection):
         Wait for notification that there are new data from the connected device available.
         :param float timeout: maximal waiting time in seconds
         :return True if data received, False in case of timeout
+        :raises ConnectionLostError: if the peripheral disconnected and all data received before have been consumed
         """
+        if not self._connected and self.incoming_data_queue.empty():
+            raise ConnectionLostError('Robot disconnected')
+
         result = self._data_event.wait(timeout=timeout)
         # Check if queue actually has data (event might be stale)
         if result or not self.incoming_data_queue.empty():
@@ -168,18 +180,28 @@ class BTLEConnection(RobotConnection):
         """
         Send data to peripheral
         :param bytes data: data to be sent
+        :raises ConnectionLostError: if not connected, or if the write fails or does not finish within WRITE_TIMEOUT
         """
         if not self._connected or not self.client:
-            raise RuntimeError('Not connected to device')
+            raise ConnectionLostError('Not connected to device')
 
         future = asyncio.run_coroutine_threadsafe(
             self.client.write_gatt_char(self.write_uuid, data),
             self.loop
         )
-        future.result()
+        try:
+            future.result(timeout=WRITE_TIMEOUT)
+        except concurrent.futures.TimeoutError:
+            future.cancel()
+            raise ConnectionLostError(f'Robot did not accept data within {WRITE_TIMEOUT} s') from None
+        except Exception as e:
+            # Bleak reports failures with its own exceptions (BleakError, OSError, ...), which callers should not need
+            # to know about.
+            raise ConnectionLostError(f'Failed to send data to robot: {e}') from e
 
     def disconnect(self):
         """Disconnects from peripheral"""
+        self._disconnecting = True
         if self._connected and self.client and self.loop:
             future = asyncio.run_coroutine_threadsafe(
                 self.client.disconnect(),
@@ -194,3 +216,4 @@ class BTLEConnection(RobotConnection):
         self.client = None
         self._data_event.clear()
         self._stop_loop()
+        self._disconnecting = False
