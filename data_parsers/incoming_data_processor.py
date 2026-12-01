@@ -54,14 +54,18 @@ class InputDataProcessor:
                 try:
                     packet_data = packet_parser.parse_raw_data(self.packet_definition[packet_id]['structure'],
                                                                packet)
-                    processed_data.append((packet_id, packet_data))
                 except packet_parser.ParserBadChecksum:
                     print(f'Broken checksum found, Packet ID: {packet_id}')
                 except packet_parser.ParserException as ex:
                     print(f'something bad has happened while processing data of packet ID {packet_id}: {ex}')
+                else:
+                    processed_data.append((packet_id, packet_data))
+                    # Valid packet, continue right after it
+                    idx = idx + packet_len
+                    continue
 
-                idx = idx + packet_len - 1
-
+            # Unknown ID or invalid packet - the byte was not a real packet start,
+            # go back to ID crawling from the next byte
             idx = idx + 1
 
         return processed_data
