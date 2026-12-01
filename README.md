@@ -39,7 +39,7 @@ to write it somewhere else:
 
 `$ python ovladacka.py -o ~/wallckr_data`
 
-Use `-v`/`--verbose` to also show debug messages, such as every burst of raw data received from the robot.
+Use `-v`/`--verbose` to also show ovladacka's debug messages, such as every burst of raw data received from the robot.
 #### Simulation mode
 Coming soon... 
 

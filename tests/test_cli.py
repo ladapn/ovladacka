@@ -1,5 +1,7 @@
+import logging
 import os
 import unittest
+from unittest import mock
 import cli
 
 
@@ -33,6 +35,33 @@ class TestParseArgs(unittest.TestCase):
         self.assertFalse(cli.parse_args([]).verbose)
         self.assertTrue(cli.parse_args(['-v']).verbose)
         self.assertTrue(cli.parse_args(['--verbose']).verbose)
+
+
+
+class TestConfigureLogging(unittest.TestCase):
+    def setUp(self):
+        names = cli.APP_LOGGERS + ('bleak',)
+        levels = {name: logging.getLogger(name).level for name in names}
+        self.addCleanup(lambda: [logging.getLogger(name).setLevel(level) for name, level in levels.items()])
+        for name in names:
+            logging.getLogger(name).setLevel(logging.NOTSET)
+        patcher = mock.patch('logging.basicConfig')
+        self.basic_config = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_default_is_info(self):
+        cli.configure_logging()
+        self.basic_config.assert_called_once_with(level=logging.INFO)
+        for name in cli.APP_LOGGERS:
+            self.assertEqual(logging.getLogger(name).level, logging.NOTSET)
+
+    def test_verbose_enables_debug_only_for_own_loggers(self):
+        cli.configure_logging(verbose=True)
+        self.basic_config.assert_called_once_with(level=logging.INFO)
+        for name in ('__main__', 'keyboard_manager', 'connection.btle_connection',
+                     'data_parsers.incoming_data_processor', 'data_writers.input_data_writer'):
+            self.assertTrue(logging.getLogger(name).isEnabledFor(logging.DEBUG), name)
+        self.assertEqual(logging.getLogger('bleak').level, logging.NOTSET)
 
 
 if __name__ == '__main__':

@@ -3,7 +3,7 @@ import os
 import queue
 import time
 import keyboard_manager
-from cli import CONFIG_FILE, OUTPUT_DIR, PACKET_DEF_FILE, parse_args
+from cli import CONFIG_FILE, OUTPUT_DIR, PACKET_DEF_FILE, configure_logging, parse_args
 from connection import btle_connection, connection_config_reader
 from connection.robot_connection import ConnectionLostError
 from data_parsers import incoming_data_processor, packet_definition_reader
@@ -111,5 +111,5 @@ def _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
 
 if __name__ == '__main__':
     args = parse_args()
-    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO)
+    configure_logging(args.verbose)
     main(args.config, args.packet_definition, args.output_dir)

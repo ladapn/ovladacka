@@ -27,7 +27,7 @@ class InputDataProcessor:
         :return: list of tuples, where each item in the list corresponds to one parsed packet, first element of the
         tuple is packet ID, the other element is a list of parsed packet fields
         """
-        logger.debug(f'Data received: {data!r}')
+        logger.debug('Data received: %r', data)
 
         processed_data = []
 

@@ -138,10 +138,11 @@ class BTLEConnection(RobotConnection):
                 if future.result():
                     return True
             except Exception as e:
-                logger.warning(e)
-                if tries == (number_of_retries - 1):
-                    logger.error('Giving up')
-                    break
+                logger.warning('Connection attempt failed: %s', e)
+
+            if tries == (number_of_retries - 1):
+                logger.error('Giving up')
+            else:
                 logger.info('Trying again...')
 
         self._stop_loop()
