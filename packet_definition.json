@@ -4,6 +4,7 @@
     "name" : "ultrasound",
     "structure" : "<BIIB",
     "length" : 10,
+    "header" : ["front", "right_front", "right_center", "right_back"],
     "writer" : "ultrasound"
   },
   {

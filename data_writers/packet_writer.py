@@ -28,14 +28,20 @@ class USNDPacketWriter(PacketWriter):
     """
     Writer for ultrasound measurement packets
     """
-    def __init__(self, path, usnd_packet_ids):
+    def __init__(self, path, usnd_packet_ids, column_names):
         """
         Constructor method
         :param path: path including name of the output file without extension
         :param usnd_packet_ids: list of all packet ids that can contain ultrasound measurement data
+        :param list[str] column_names: names of output columns, one per packet id in usnd_packet_ids (same order). The
+        first column is the front sensor, the others are side sensors used to compute the "right_min" column
         """
+        if len(column_names) != len(usnd_packet_ids):
+            raise ValueError(f'Expected {len(usnd_packet_ids)} column names, got {len(column_names)}')
+
         self.data_frame_dict = {}
         self.usnd_packet_ids = usnd_packet_ids
+        self.column_names = list(column_names)
         self.closed = False
         self.path = path
 
@@ -64,10 +70,10 @@ class USNDPacketWriter(PacketWriter):
                 data_frame = data_frame.transpose()
                 data_frame.index.name = 'tick_ms'
                 # Add a column containing minimum of the other columns
-                data_frame.columns = ['front', 'right_front', 'right_center', 'right_back']
-                data_frame['right_min'] = data_frame[['right_front', 'right_center', 'right_back']].min(axis=1)
+                data_frame.columns = self.column_names
+                data_frame['right_min'] = data_frame[self.column_names[1:]].min(axis=1)
             else:
-                data_frame = pd.DataFrame(columns=['front', 'right_front', 'right_center', 'right_back'])
+                data_frame = pd.DataFrame(columns=self.column_names)
                 data_frame.index.name = 'tick_ms'
                 data_frame['right_min'] = pd.Series(dtype=float)
 

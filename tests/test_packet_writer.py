@@ -4,6 +4,8 @@ import unittest
 from unittest.mock import patch, mock_open, call
 from data_writers import packet_writer
 
+USND_COLUMNS = ['front', 'right_front', 'right_center', 'right_back']
+
 
 class PacketWriterTestCase(unittest.TestCase):
     def test_status_packet_writer(self):
@@ -20,7 +22,7 @@ class PacketWriterTestCase(unittest.TestCase):
         mocked_file().write.assert_has_calls(expected_calls)
 
     def test_usnd_packet_writer(self):
-        ultrasound_writer = packet_writer.USNDPacketWriter('/mock/path', [100, 101, 102, 103])
+        ultrasound_writer = packet_writer.USNDPacketWriter('/mock/path', [100, 101, 102, 103], USND_COLUMNS)
         ultrasound_writer.write_packet(100, [100, 35267, 117, 91])
         ultrasound_writer.write_packet(101, [101, 35267, 100, 91])
 
@@ -35,7 +37,7 @@ class PacketWriterTestCase(unittest.TestCase):
     def test_usnd_packet_writer_close_without_data(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = os.path.join(temp_dir, 'usnd')
-            ultrasound_writer = packet_writer.USNDPacketWriter(path, [100, 101, 102, 103])
+            ultrasound_writer = packet_writer.USNDPacketWriter(path, [100, 101, 102, 103], USND_COLUMNS)
             ultrasound_writer.close()
 
             output_path = path + '.csv'
@@ -46,6 +48,10 @@ class PacketWriterTestCase(unittest.TestCase):
 
             self.assertIn('tick_ms,front,right_front,right_center,right_back,right_min', content)
             self.assertEqual(content.strip(), 'tick_ms,front,right_front,right_center,right_back,right_min')
+
+    def test_usnd_packet_writer_column_count_mismatch(self):
+        with self.assertRaises(ValueError):
+            packet_writer.USNDPacketWriter('/mock/path', [100, 101], ['front'])
 
 
 
