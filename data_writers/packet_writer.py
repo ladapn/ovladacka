@@ -1,6 +1,10 @@
 import csv
 from abc import ABC, abstractmethod
 
+# Number of incomplete ultrasound rows held in memory; when exceeded, the oldest one is written without waiting for its
+# missing measurements (e.g. a sensor that stopped reporting)
+MAX_PENDING_ROWS = 8
+
 
 class PacketWriter(ABC):
     """
@@ -46,7 +50,8 @@ class USNDPacketWriter(PacketWriter):
 
     def write_packet(self, packet_id, packet_data):
         """
-        Add measurement to its row; once the row is complete, write it (and any older incomplete rows) to the file
+        Add measurement to its row; once the row is complete, write it (and any older incomplete rows) to the file.
+        If more than MAX_PENDING_ROWS rows are incomplete, write the oldest one anyway
         :param packet_id: packet id
         :param packet_data: list of values of packet fields
         """
@@ -59,6 +64,9 @@ class USNDPacketWriter(PacketWriter):
         if None not in self.pending_rows[timestamp].values():
             # Older rows still missing a measurement are not going to be completed anymore, write them as well
             self._write_rows_until(timestamp)
+        elif len(self.pending_rows) > MAX_PENDING_ROWS:
+            # Do not wait forever for measurements that may never come, write the oldest row
+            self._write_rows_until(next(iter(self.pending_rows)))
 
     def _write_rows_until(self, last_timestamp=None):
         """

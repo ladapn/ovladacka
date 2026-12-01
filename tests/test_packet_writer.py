@@ -65,6 +65,24 @@ class PacketWriterTestCase(unittest.TestCase):
             self.assertEqual(read_lines(path), [USND_HEADER, '100,50,,30,40,30', '200,51,31,41,21,21'])
             ultrasound_writer.close()
 
+    def test_usnd_packet_writer_writes_rows_when_sensor_never_reports(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = os.path.join(temp_dir, 'usnd')
+            ultrasound_writer = packet_writer.USNDPacketWriter(path, [100, 101, 102, 103])
+            # Sensor 103 never reports, so no row ever completes
+            tick_count = 1000
+            for tick in range(tick_count):
+                for packet_id in [100, 101, 102]:
+                    ultrasound_writer.write_packet(packet_id, [packet_id, tick, packet_id - 90, 91])
+
+            # Before close(), all but the last MAX_PENDING_ROWS rows must be on disk
+            written_ticks = tick_count - packet_writer.MAX_PENDING_ROWS
+            self.assertEqual(read_lines(path), [USND_HEADER] + [f'{tick},10,11,12,,11' for tick in range(written_ticks)])
+            self.assertEqual(len(ultrasound_writer.pending_rows), packet_writer.MAX_PENDING_ROWS)
+
+            ultrasound_writer.close()
+            self.assertEqual(read_lines(path), [USND_HEADER] + [f'{tick},10,11,12,,11' for tick in range(tick_count)])
+
     def test_usnd_packet_writer_close_writes_incomplete_rows(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = os.path.join(temp_dir, 'usnd')
