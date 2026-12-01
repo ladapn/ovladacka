@@ -1,6 +1,13 @@
 from abc import ABC, abstractmethod
 
 
+class ConnectionLostError(RuntimeError):
+    """
+    Raised when the connection to robot is lost or stops responding while in use
+    """
+    pass
+
+
 class RobotConnection(ABC):
     """
     Abstract class defining interface for connection to robot.
@@ -22,6 +29,7 @@ class RobotConnection(ABC):
         new data is available, or until maximal waiting time elapses
         :param float timeout: maximal waiting time in seconds
         :return True if data received, False in case of timeout
+        :raises ConnectionLostError: if the connection was lost and no received data are left
         """
         pass
 
@@ -30,6 +38,7 @@ class RobotConnection(ABC):
         """
         Send data to robot
         :param bytes data: data to be sent
+        :raises ConnectionLostError: if the data cannot be sent
         """
         pass
 
