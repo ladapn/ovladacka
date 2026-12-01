@@ -19,6 +19,8 @@ dependencies = [
 ovladacka = "ovladacka:run"
 
 [tool.setuptools]
+# Only editable installs (pip install -e .) are supported: the default connection.json and
+# packet_definition.json are read from the repository next to cli.py and are not installed.
 py-modules = ["cli", "keyboard_manager", "ovladacka"]
 packages = ["connection", "data_parsers", "data_writers"]
 

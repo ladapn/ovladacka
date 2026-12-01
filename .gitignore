@@ -5,6 +5,7 @@ robot_outputs/
 venv/
 .idea
 .coverage
-connection.jsonbuild/
+connection.json
+build/
 dist/
 *.egg-info/

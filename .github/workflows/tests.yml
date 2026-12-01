@@ -2,7 +2,11 @@ name: Tests
 
 on:
   push:
+    branches: [master]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   pytest:
@@ -32,6 +36,9 @@ jobs:
           pip install -r requirements.txt -r requirements-dev.txt
           pip install --no-deps -e .
       - name: Check the ovladacka command
-        run: ovladacka --help
+        working-directory: ${{ runner.temp }}
+        run: |
+          ovladacka --help
+          python -c "import cli, os; assert os.path.isfile(cli.PACKET_DEF_FILE), cli.PACKET_DEF_FILE"
       - name: Run tests
         run: python -m pytest
