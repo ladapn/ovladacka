@@ -104,9 +104,8 @@ def _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
             break
 
         if robot_conn.wait_for_notifications(NOTIFICATION_TIMEOUT):
-            data = data_queue.get_nowait()
-            processed_data = data_processor.process_incoming_data(data)
-            data_writer.write(processed_data)
+            # Process everything that arrived, so data do not pile up in the queue
+            _save_queued_data(data_processor, data_writer, data_queue)
 
 
 if __name__ == '__main__':
