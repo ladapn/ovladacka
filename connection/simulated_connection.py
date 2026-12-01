@@ -86,8 +86,9 @@ class SimConnection(RobotConnection):
             time.sleep(remaining)
 
         self.data_queue.put(self._make_burst())
-        # Do not try to catch up on bursts missed while the caller was busy
-        self._next_burst_time = max(self._next_burst_time + self.packet_period, time.monotonic())
+        # Do not try to catch up on bursts missed while the caller was busy: the next burst is due one period after
+        # this one was sent
+        self._next_burst_time = max(self._next_burst_time, time.monotonic()) + self.packet_period
         return True
 
     def write(self, data):

@@ -1,4 +1,5 @@
 import os
+import pathlib
 import queue
 import tempfile
 import unittest
@@ -57,6 +58,19 @@ class TestSimConnection(SimTestCase):
         self.assertAlmostEqual(self.clock.now, 1000.2)
         self.assertEqual(self.queue.qsize(), 1)
 
+    def test_no_extra_burst_after_caller_was_busy(self):
+        self.conn.connect()
+        # The caller was busy for several periods
+        self.clock.now += 0.35
+        self.assertTrue(self.conn.wait_for_notifications(0.001))
+        self.queue.get_nowait()
+        # Missed bursts are not sent, the next one is due a period after the late one
+        self.assertFalse(self.conn.wait_for_notifications(0.001))
+        self.assertTrue(self.queue.empty())
+        self.assertFalse(self.conn.wait_for_notifications(0.098))
+        self.assertTrue(self.conn.wait_for_notifications(0.01))
+        self.assertAlmostEqual(self.clock.now, 1000.45)
+
     def test_queued_data_reported_without_waiting(self):
         self.conn.connect()
         self.queue.put(b'data')
@@ -101,7 +115,7 @@ class TestSimulationMode(SimTestCase):
                 ovladacka.main(os.path.join(tmp, 'missing.json'), ovladacka.PACKET_DEF_FILE, out_dir, simulate=True)
 
             btle_conn.assert_not_called()
-            files = {name: open(os.path.join(root, name)).read().splitlines()
+            files = {name: pathlib.Path(root, name).read_text().splitlines()
                      for root, _, names in os.walk(out_dir) for name in names}
 
         self.assertEqual(len(files), 2)
