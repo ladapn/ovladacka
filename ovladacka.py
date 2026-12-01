@@ -75,6 +75,26 @@ def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OU
 
 def _main_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
     """Main input/output loop for handling commands and incoming data"""
+    try:
+        _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue)
+    except ConnectionLostError:
+        # Save data that arrived before the connection was lost but were not processed yet
+        _save_queued_data(data_processor, data_writer, data_queue)
+        raise
+
+
+def _save_queued_data(data_processor, data_writer, data_queue):
+    """Process and write all data left in data_queue"""
+    while True:
+        try:
+            data = data_queue.get_nowait()
+        except queue.Empty:
+            return
+        data_writer.write(data_processor.process_incoming_data(data))
+
+
+def _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
+    """Handle commands and incoming data until termination is requested"""
     while True:
         try:
             cmd = keyboard_manager.key_to_robot_command(key_mgr.get_key_nowait())

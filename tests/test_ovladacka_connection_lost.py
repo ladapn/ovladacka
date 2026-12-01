@@ -26,6 +26,25 @@ class DroppingConnection(RobotConnection):
         self.disconnected = True
 
 
+# Packet 80, as the simulated connection sends it
+PACKET = b'P\x1f\x9d\x06\x00T\xd6\xa7\nu\x00\x00\x00\x00\x00\x8e'
+
+
+class FailingWriteConnection(DroppingConnection):
+    """Has received data waiting in the queue, then fails on the first command"""
+    def __init__(self, data_queue):
+        super().__init__()
+        self.data_queue = data_queue
+
+    def connect(self, number_of_retries=3):
+        self.data_queue.put(PACKET)
+        self.data_queue.put(PACKET)
+        return True
+
+    def write(self, data):
+        raise ConnectionLostError('Failed to send data to robot')
+
+
 class TestConnectionLost(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -45,6 +64,20 @@ class TestConnectionLost(unittest.TestCase):
         self.assertIn('Lost connection to robot: Robot disconnected', logs.output[0])
         self.assertTrue(conn.disconnected)
         key_mgr.return_value.__exit__.assert_called_once()
+
+
+    def test_queued_data_saved_when_write_fails(self):
+        out_dir = os.path.join(self.tmp.name, 'out')
+        with mock.patch.object(ovladacka.btle_connection, 'BTLEConnection',
+                               side_effect=lambda *args: FailingWriteConnection(args[-1])), \
+                mock.patch.object(ovladacka.keyboard_manager, 'KeyboardManager') as key_mgr, \
+                self.assertLogs(ovladacka.logger, 'ERROR'):
+            key_mgr.return_value.get_key_nowait.return_value = ovladacka.keyboard_manager.QtCore.Qt.Key.Key_Up
+            ovladacka.main(self.config, ovladacka.PACKET_DEF_FILE, out_dir)
+
+        files = [os.path.join(root, name) for root, _, names in os.walk(out_dir) for name in names]
+        data_lines = [line for path in files for line in open(path).read().splitlines()[1:] if line]
+        self.assertEqual(len(data_lines), 2)
 
 
 if __name__ == '__main__':
