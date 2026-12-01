@@ -153,6 +153,26 @@ class BTLEConnectionTestCase(unittest.TestCase):
         self.assertTrue(self.conn._connected)
         self.assertEqual(client_cls.call_args.kwargs['disconnected_callback'], self.conn._disconnected_handler)
 
+    def test_failed_attempts_are_retried_then_given_up(self):
+        with mock.patch.object(btle_connection, 'BleakClient') as client_cls, \
+                self.assertLogs(btle_connection.logger) as logs:
+            client = self._mock_client(client_cls, is_connected=True)
+            client.start_notify.side_effect = BleakError('no such characteristic')
+            self.assertFalse(self.conn.connect(number_of_retries=2))
+        self.assertEqual(client.connect.await_count, 2)
+        messages = [record.getMessage() for record in logs.records]
+        self.assertEqual(messages.count('Trying again...'), 1)
+        self.assertEqual(messages[-1], 'Giving up')
+
+    def test_exception_from_attempt_is_logged_and_retried(self):
+        with mock.patch.object(self.conn, '_connect_async', mock.AsyncMock(side_effect=[RuntimeError('boom'), True])), \
+                self.assertLogs(btle_connection.logger) as logs:
+            self.assertTrue(self.conn.connect(number_of_retries=2))
+        messages = [record.getMessage() for record in logs.records]
+        self.assertIn('Connection attempt failed: boom', messages)
+        self.assertIn('Trying again...', messages)
+        self.assertNotIn('Giving up', messages)
+
 
 if __name__ == '__main__':
     unittest.main()

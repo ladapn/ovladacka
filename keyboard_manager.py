@@ -1,3 +1,4 @@
+import logging
 import queue
 import sys
 
@@ -12,6 +13,8 @@ KEY_TO_ROBOT_COMMAND = {
     QtCore.Qt.Key.Key_Shift: b':f!'
 }
 TERMINATION_KEY = QtCore.Qt.Key.Key_Escape
+
+logger = logging.getLogger(__name__)
 
 
 def key_to_robot_command(key):
@@ -80,11 +83,11 @@ class KeyboardManager:
 
     def on_press(self, key):
         key_text = self._format_key_text(key)
-        print(f'{key_text} pressed')
+        logger.info(f'{key_text} pressed')
         self.key_queue.put(key)
 
     def on_window_closed(self):
-        print('Window closed, exiting...')
+        logger.info('Window closed, exiting...')
         self.key_queue.put(TERMINATION_KEY)
 
     def start(self):
