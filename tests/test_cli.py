@@ -42,7 +42,6 @@ class TestParseArgs(unittest.TestCase):
         self.assertTrue(cli.parse_args(['--verbose']).verbose)
 
 
-
 class TestConfigureLogging(unittest.TestCase):
     def setUp(self):
         names = cli.APP_LOGGERS + ('bleak',)
