@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest import mock
 from data_writers import input_data_writer
 import pathlib
 
@@ -64,6 +65,27 @@ class InputDataWriterTestCase(unittest.TestCase):
 
         expected = ['tick_ms,front,right_front,right_center,right_back,right_min\n', '35267,117,118,119,120,118\n']
 
+        self.assertEqual(actual, expected)
+
+
+    def test_flush_stale_writes_old_ultrasound_rows(self):
+        packet_definition = {packet_id: {"structure": "<BIIB", "length": 10, "writer": "ultrasound",
+                                         "name": "ultrasound"} for packet_id in [100, 101, 102, 103]}
+        packet_definition[80] = {"structure": "<BII", "length": 9, "writer": "generic", "name": "status",
+                                 "header": ["id", "tick_ms", "commit_id"]}
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch('data_writers.packet_writer.time.monotonic', return_value=10.0) as monotonic:
+            with input_data_writer.InputDataWriter(packet_definition, tmp, 'test_file') as in_writer:
+                in_writer.write([(100, [100, 35267, 117, 91])])
+                usnd_file_name = os.path.join(tmp, 'test_file_ultrasound.csv')
+
+                monotonic.return_value = 20.0
+                in_writer.flush_stale()
+                with open(usnd_file_name, 'r') as test_file:
+                    actual = test_file.readlines()
+
+        expected = ['tick_ms,front,right_front,right_center,right_back,right_min\n', '35267,117,,,,\n']
         self.assertEqual(actual, expected)
 
 

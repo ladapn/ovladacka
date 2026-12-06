@@ -1,9 +1,13 @@
 import csv
+import time
 from abc import ABC, abstractmethod
 
 # Number of incomplete ultrasound rows held in memory; when exceeded, the oldest one is written without waiting for its
 # missing measurements (e.g. a sensor that stopped reporting)
 MAX_PENDING_ROWS = 8
+# Age in seconds (host time) after which an incomplete ultrasound row is written by flush_stale() without waiting for
+# its missing measurements
+MAX_PENDING_AGE_S = 0.5
 
 
 class PacketWriter(ABC):
@@ -26,6 +30,13 @@ class PacketWriter(ABC):
         """
         pass
 
+    def flush_stale(self, now=None):
+        """
+        Write data that have been waiting too long to be written; does nothing unless a writer holds data back
+        :param now: current time.monotonic() value, defaults to the actual current time
+        """
+        pass
+
 
 class USNDPacketWriter(PacketWriter):
     """
@@ -41,6 +52,8 @@ class USNDPacketWriter(PacketWriter):
         """
         # Rows not written yet, keyed by timestamp, in order of their first measurement
         self.pending_rows = {}
+        # time.monotonic() of the first measurement of each pending row, keyed by timestamp
+        self.pending_since = {}
         self.usnd_packet_ids = usnd_packet_ids
         self.closed = False
         self.usnd_file = open(path + '.csv', 'w', newline='')
@@ -59,6 +72,7 @@ class USNDPacketWriter(PacketWriter):
         measurement = packet_data[2]
         if timestamp not in self.pending_rows:
             self.pending_rows[timestamp] = dict.fromkeys(self.usnd_packet_ids, None)
+            self.pending_since[timestamp] = time.monotonic()
         self.pending_rows[timestamp][packet_id] = measurement
 
         if None not in self.pending_rows[timestamp].values():
@@ -74,12 +88,25 @@ class USNDPacketWriter(PacketWriter):
         """
         for timestamp in list(self.pending_rows):
             measurements = list(self.pending_rows.pop(timestamp).values())
+            del self.pending_since[timestamp]
             right_values = [value for value in measurements[1:] if value is not None]
             right_min = min(right_values) if right_values else None
             self.usnd_csv.writerow([timestamp] + measurements + [right_min])
             if timestamp == last_timestamp:
                 break
         self.usnd_file.flush()
+
+    def flush_stale(self, now=None):
+        """
+        Write, in order, all pending rows whose first measurement arrived more than MAX_PENDING_AGE_S ago
+        :param now: current time.monotonic() value, defaults to the actual current time
+        """
+        if now is None:
+            now = time.monotonic()
+        # Rows are kept in order of their first measurement, so the stale ones are at the beginning
+        stale = [timestamp for timestamp, since in self.pending_since.items() if now - since > MAX_PENDING_AGE_S]
+        if stale:
+            self._write_rows_until(stale[-1])
 
     def close(self):
         """
