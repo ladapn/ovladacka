@@ -33,18 +33,22 @@ class InputDataWriterTestCase(unittest.TestCase):
     def test_write_ultrasound(self):
         packet_definition = {100: {"structure": "<BIIB",
                                    "length": 10,
+                                   "header": ['front', 'right_front', 'right_center', 'right_back'],
                                    "writer": "ultrasound",
                                    "name": "ultrasound"},
                              101: {"structure": "<BIIB",
                                    "length": 10,
+                                   "header": ['front', 'right_front', 'right_center', 'right_back'],
                                    "writer": "ultrasound",
                                    "name": "ultrasound"},
                              102: {"structure": "<BIIB",
                                    "length": 10,
+                                   "header": ['front', 'right_front', 'right_center', 'right_back'],
                                    "writer": "ultrasound",
                                    "name": "ultrasound"},
                              103: {"structure": "<BIIB",
                                    "length": 10,
+                                   "header": ['front', 'right_front', 'right_center', 'right_back'],
                                    "writer": "ultrasound",
                                    "name": "ultrasound"},
                              }
@@ -67,9 +71,32 @@ class InputDataWriterTestCase(unittest.TestCase):
 
         self.assertEqual(actual, expected)
 
+    def test_write_ultrasound_ids_and_columns_from_definition(self):
+        info = {"structure": "<BIIB", "length": 10, "header": ['ahead', 'left', 'right'], "writer": "ultrasound",
+                "name": "sonar"}
+        packet_definition = {20: info, 22: info, 21: info}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with input_data_writer.InputDataWriter(packet_definition, tmp, 'run') as in_writer:
+                in_writer.write([(20, [20, 500, 30, 0]),
+                                 (21, [21, 500, 10, 0]),
+                                 (22, [22, 500, 20, 0])])
+
+            with open(os.path.join(tmp, 'run_sonar.csv'), 'r') as test_file:
+                actual = test_file.readlines()
+
+        # columns follow the order of ids in the definition (20, 22, 21), right_min is min of all but the first
+        self.assertEqual(actual, ['tick_ms,ahead,left,right,right_min\n', '500,30,20,10,10\n'])
+
+    def test_unknown_writer(self):
+        packet_definition = {5: {"header": ['a'], "writer": "fancy", "name": "x"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                input_data_writer.InputDataWriter(packet_definition, tmp, 'run')
 
     def test_flush_stale_writes_old_ultrasound_rows(self):
         packet_definition = {packet_id: {"structure": "<BIIB", "length": 10, "writer": "ultrasound",
+                                         "header": ['front', 'right_front', 'right_center', 'right_back'],
                                          "name": "ultrasound"} for packet_id in [100, 101, 102, 103]}
         packet_definition[80] = {"structure": "<BII", "length": 9, "writer": "generic", "name": "status",
                                  "header": ["id", "tick_ms", "commit_id"]}

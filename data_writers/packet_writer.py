@@ -43,22 +43,27 @@ class USNDPacketWriter(PacketWriter):
     Writer for ultrasound measurement packets. Measurements with the same timestamp are aggregated into one csv row,
     which is written to disk as soon as it is complete, so that data are not lost if the program terminates abruptly
     """
-    def __init__(self, path, usnd_packet_ids):
+    def __init__(self, path, usnd_packet_ids, column_names):
         """
         Constructor method
         :param path: path including name of the output file without extension
-        :param usnd_packet_ids: list of all packet ids that can contain ultrasound measurement data, in order of
-        columns front, right_front, right_center, right_back
+        :param usnd_packet_ids: list of all packet ids that can contain ultrasound measurement data
+        :param list[str] column_names: names of output columns, one per packet id in usnd_packet_ids (same order). The
+        first column is the front sensor, the others are side sensors used to compute the "right_min" column
         """
+        if len(column_names) != len(usnd_packet_ids):
+            raise ValueError(f'Expected {len(usnd_packet_ids)} column names, got {len(column_names)}')
+
         # Rows not written yet, keyed by timestamp, in order of their first measurement
         self.pending_rows = {}
         # time.monotonic() of the first measurement of each pending row, keyed by timestamp
         self.pending_since = {}
         self.usnd_packet_ids = usnd_packet_ids
+        self.column_names = list(column_names)
         self.closed = False
         self.usnd_file = open(path + '.csv', 'w', newline='')
         self.usnd_csv = csv.writer(self.usnd_file)
-        self.usnd_csv.writerow(['tick_ms', 'front', 'right_front', 'right_center', 'right_back', 'right_min'])
+        self.usnd_csv.writerow(['tick_ms'] + self.column_names + ['right_min'])
         self.usnd_file.flush()
 
     def write_packet(self, packet_id, packet_data):

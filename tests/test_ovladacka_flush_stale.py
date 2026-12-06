@@ -7,7 +7,9 @@ from unittest import mock
 import ovladacka
 from data_writers import input_data_writer, packet_writer
 
-PACKET_DEFINITION = {packet_id: {"writer": "ultrasound", "name": "ultrasound"} for packet_id in [100, 101, 102, 103]}
+PACKET_DEFINITION = {packet_id: {"writer": "ultrasound", "name": "ultrasound",
+                                 "header": ['front', 'right_front', 'right_center', 'right_back']}
+                     for packet_id in [100, 101, 102, 103]}
 PACKET_DEFINITION[80] = {"writer": "generic", "name": "status", "header": ["id", "tick_ms"]}
 USND_HEADER = 'tick_ms,front,right_front,right_center,right_back,right_min'
 
