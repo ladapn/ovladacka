@@ -1,9 +1,12 @@
 import asyncio
 import concurrent.futures
+import logging
 import threading
 import time
 from bleak import BleakClient, BleakScanner
 from connection.robot_connection import ConnectionLostError, RobotConnection
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_NAME = 'wallckr'
 SCAN_TIMEOUT = 10.0
@@ -66,7 +69,7 @@ class BTLEConnection(RobotConnection):
             return
 
         if self._connected and not self._disconnecting:
-            print('Robot disconnected')
+            logger.warning('Robot disconnected')
         self._connected = False
         # Wake up wait_for_notifications so that it reports the lost connection without waiting for its timeout
         self._data_event.set()
@@ -122,11 +125,11 @@ class BTLEConnection(RobotConnection):
             return True
 
         if not self._start_loop():
-            print('Failed to start asyncio loop')
+            logger.error('Failed to start asyncio loop')
             return False
 
         for tries in range(number_of_retries):
-            print(f'Trying to connect to peripheral {self.address or self.name}...')
+            logger.info(f'Trying to connect to peripheral {self.address or self.name}...')
             try:
                 future = asyncio.run_coroutine_threadsafe(
                     self._connect_async(),
@@ -135,11 +138,12 @@ class BTLEConnection(RobotConnection):
                 if future.result():
                     return True
             except Exception as e:
-                print(e)
-                if tries == (number_of_retries - 1):
-                    print('Giving up')
-                    break
-                print('Trying again...')
+                logger.warning('Connection attempt failed: %s', e)
+
+            if tries == (number_of_retries - 1):
+                logger.error('Giving up')
+            else:
+                logger.info('Trying again...')
 
         self._stop_loop()
         return False
@@ -151,7 +155,7 @@ class BTLEConnection(RobotConnection):
             # device is found by its name.
             device = self.address or await BleakScanner.find_device_by_name(self.name, timeout=SCAN_TIMEOUT)
             if device is None:
-                print(f'No device named "{self.name}" found')
+                logger.warning(f'No device named "{self.name}" found')
                 return False
 
             self.client = BleakClient(device, disconnected_callback=self._disconnected_handler)
@@ -164,7 +168,7 @@ class BTLEConnection(RobotConnection):
                 raise ConnectionLostError('Robot disconnected while connecting')
             return True
         except Exception as e:
-            print(f'Connection error: {e}')
+            logger.warning(f'Connection error: {e}')
             await self._abandon_client()
             return False
 
@@ -176,7 +180,7 @@ class BTLEConnection(RobotConnection):
             try:
                 await client.disconnect()
             except Exception as e:
-                print(f'Disconnect error: {e}')
+                logger.warning(f'Disconnect error: {e}')
 
     def wait_for_notifications(self, timeout):
         """
@@ -218,7 +222,7 @@ class BTLEConnection(RobotConnection):
         except concurrent.futures.TimeoutError:
             future.cancel()
             if self._connected and self.client.is_connected:
-                print(f'Robot did not accept {data!r} within {WRITE_TIMEOUT} s, dropping it')
+                logger.warning(f'Robot did not accept {data!r} within {WRITE_TIMEOUT} s, dropping it')
                 return
             raise ConnectionLostError(f'Robot did not accept data within {WRITE_TIMEOUT} s') from None
         except Exception as e:
@@ -238,7 +242,7 @@ class BTLEConnection(RobotConnection):
                 try:
                     future.result(timeout=5)
                 except Exception as e:
-                    print(f'Disconnect error: {e}')
+                    logger.warning(f'Disconnect error: {e}')
 
             self._connected = False
             self.client = None

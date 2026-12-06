@@ -19,7 +19,12 @@ class TestRun(unittest.TestCase):
         with mock.patch('ovladacka.PACKET_DEF_FILE', '/nonexistent/packet_definition.json'), \
                 mock.patch('ovladacka.main') as main:
             ovladacka.run(['-p', 'my_packets.json'])
-        main.assert_called_once_with(mock.ANY, 'my_packets.json', mock.ANY)
+        main.assert_called_once_with(mock.ANY, 'my_packets.json', mock.ANY, False)
+
+    def test_simulate_is_passed_on(self):
+        with mock.patch('ovladacka.main') as main:
+            ovladacka.run(['--simulate'])
+        main.assert_called_once_with(mock.ANY, mock.ANY, mock.ANY, True)
 
     def test_default_packet_definition_present(self):
         with mock.patch('ovladacka.main') as main:

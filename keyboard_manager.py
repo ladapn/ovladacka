@@ -1,17 +1,28 @@
+import logging
 import queue
 import sys
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 
+# Commands understood by the robot
+CMD_SPEED_UP = b':a!'
+CMD_TURN_RIGHT = b':b!'
+CMD_SLOW_DOWN = b':c!'
+CMD_TURN_LEFT = b':d!'
+CMD_CENTER_WHEELS = b':e!'
+CMD_TOGGLE_AUTOMATIC = b':f!'
+
 KEY_TO_ROBOT_COMMAND = {
-    QtCore.Qt.Key.Key_Up: b':a!',
-    QtCore.Qt.Key.Key_Down: b':c!',
-    QtCore.Qt.Key.Key_Right: b':b!',
-    QtCore.Qt.Key.Key_Left: b':d!',
-    QtCore.Qt.Key.Key_Space: b':e!',
-    QtCore.Qt.Key.Key_Shift: b':f!'
+    QtCore.Qt.Key.Key_Up: CMD_SPEED_UP,
+    QtCore.Qt.Key.Key_Down: CMD_SLOW_DOWN,
+    QtCore.Qt.Key.Key_Right: CMD_TURN_RIGHT,
+    QtCore.Qt.Key.Key_Left: CMD_TURN_LEFT,
+    QtCore.Qt.Key.Key_Space: CMD_CENTER_WHEELS,
+    QtCore.Qt.Key.Key_Shift: CMD_TOGGLE_AUTOMATIC
 }
 TERMINATION_KEY = QtCore.Qt.Key.Key_Escape
+
+logger = logging.getLogger(__name__)
 
 
 def key_to_robot_command(key):
@@ -80,11 +91,11 @@ class KeyboardManager:
 
     def on_press(self, key):
         key_text = self._format_key_text(key)
-        print(f'{key_text} pressed')
+        logger.info(f'{key_text} pressed')
         self.key_queue.put(key)
 
     def on_window_closed(self):
-        print('Window closed, exiting...')
+        logger.info('Window closed, exiting...')
         self.key_queue.put(TERMINATION_KEY)
 
     def start(self):
