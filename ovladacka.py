@@ -5,6 +5,7 @@ import time
 import keyboard_manager
 from cli import CONFIG_FILE, OUTPUT_DIR, PACKET_DEF_FILE, parse_args
 from connection import btle_connection, connection_config_reader
+from connection.robot_connection import ConnectionLostError
 from data_parsers import incoming_data_processor, packet_definition_reader
 from data_writers import input_data_writer
 
@@ -62,6 +63,9 @@ def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OU
         with robot_conn, key_mgr, data_writer:
             logger.info('Successfully connected to Robot via BLE')
             _main_loop(robot_conn, key_mgr, data_processor, data_writer, incoming_data_queue)
+    except ConnectionLostError as e:
+        logger.error(f'Lost connection to robot: {e}. Data received until then were saved to "{output_path}".')
+        return
     except RuntimeError as e:
         logger.error(f'Connection error: {e}')
         return
@@ -71,6 +75,26 @@ def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OU
 
 def _main_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
     """Main input/output loop for handling commands and incoming data"""
+    try:
+        _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue)
+    except ConnectionLostError:
+        # Save data that arrived before the connection was lost but were not processed yet
+        _save_queued_data(data_processor, data_writer, data_queue)
+        raise
+
+
+def _save_queued_data(data_processor, data_writer, data_queue):
+    """Process and write all data left in data_queue"""
+    while True:
+        try:
+            data = data_queue.get_nowait()
+        except queue.Empty:
+            return
+        data_writer.write(data_processor.process_incoming_data(data))
+
+
+def _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
+    """Handle commands and incoming data until termination is requested"""
     while True:
         try:
             cmd = keyboard_manager.key_to_robot_command(key_mgr.get_key_nowait())
