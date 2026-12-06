@@ -5,7 +5,12 @@ ovladacka is a simple tool to control [wallckr](https://github.com/ladapn/wallck
 ### Clone this repository
 `$ git clone https://github.com/ladapn/ovladacka.git`
 ### Install dependencies
+Requires Python 3.11+.
+
 `$ pip install -r requirements.txt`
+
+ovladacka opens a Qt window, so it needs a graphical session. On Linux with X11, Qt also needs the system package 
+`libxcb-cursor0` (e.g. `$ sudo apt install libxcb-cursor0`).
 ### Configure robot connection
 NOTE: if you wish to work only in simulation mode, you can skip this part
 
@@ -49,9 +54,10 @@ measurement from each ultrasound sensor ten times per second, which are processe
 like real robot data. Commands from the keyboard are accepted but ignored. The other options work the same as in 
 normal mode.
 
-## Deta exchange with robot
+## Data exchange with robot
 ### Data sent from ovladacka to robot
-ovladacka captures keyboard and turns certain keystrokes to commands for the robot. 
+ovladacka opens a small window titled "Ovladacka Keyboard Control" and turns certain keystrokes to commands for the 
+robot. Keys are only captured while this window has keyboard focus, so click it if it does not get focus on its own.
 
 | Key         | Robot Command                            |
 |-------------|------------------------------------------|
@@ -59,25 +65,24 @@ ovladacka captures keyboard and turns certain keystrokes to commands for the rob
 | Down arrow  | Decrease speed by one step               |
 | Left arrow  | Turn front wheels one step left*         |
 | Right arrow | Turn front wheels one step right*        |
-| Space | Center front wheels*                     |
-| Left Shift | Disable/Enable automatic operation       |
-| Escape | Disconnect from robot and quit ovladacka |
+| Space       | Center front wheels*                     |
+| Shift       | Disable/Enable automatic operation       |
+| Escape      | Disconnect from robot and quit ovladacka |
 
 \* will be overwritten when automatic operation enabled.
 
-Other keys are ignored. 
+Other keys are ignored. Closing the window has the same effect as Escape.
 
 ### Data sent from robot to ovladacka
 Robot sends asynchronously various data such as sensor measurements, information about its status etc. The data is 
-divided into simple packets. These packets are received, decoded and writen to files. Only packets defined in 
+divided into simple packets. These packets are received, decoded and written to files. Only packets defined in 
 [packet_definition.json](packet_definition.json) are considered. More information about this file can be found 
 [here](doc/packet_definition.md). 
 
 ## Known issues
-### Wayland issues
-ovladacka uses pynput package to capture keyboard and pynput does not seem to work on Wayland
-
-Workaround: use Xorg instead 
+### Keyboard window may not get focus on Wayland
+Depending on the compositor, the keyboard window may open without focus, and then key presses are not captured. 
+Workaround: click the window before pressing any keys.
 
 ## Contributing
 In case you would like to fix or improve anything, feel free to create a pull request. 
