@@ -1,4 +1,7 @@
+import logging
 from data_parsers import packet_parser
+
+logger = logging.getLogger(__name__)
 
 
 class InputDataProcessor:
@@ -24,8 +27,7 @@ class InputDataProcessor:
         :return: list of tuples, where each item in the list corresponds to one parsed packet, first element of the
         tuple is packet ID, the other element is a list of parsed packet fields
         """
-        print("data received")
-        print(data)
+        logger.debug('Data received: %r', data)
 
         processed_data = []
 
@@ -55,9 +57,9 @@ class InputDataProcessor:
                     packet_data = packet_parser.parse_raw_data(self.packet_definition[packet_id]['structure'],
                                                                packet)
                 except packet_parser.ParserBadChecksum:
-                    print(f'Broken checksum found, Packet ID: {packet_id}')
+                    logger.warning(f'Broken checksum found, Packet ID: {packet_id}')
                 except packet_parser.ParserException as ex:
-                    print(f'something bad has happened while processing data of packet ID {packet_id}: {ex}')
+                    logger.warning(f'something bad has happened while processing data of packet ID {packet_id}: {ex}')
                 else:
                     processed_data.append((packet_id, packet_data))
                     # Valid packet, continue right after it
