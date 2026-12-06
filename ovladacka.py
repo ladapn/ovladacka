@@ -96,6 +96,9 @@ def _save_queued_data(data_processor, data_writer, data_queue):
 def _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
     """Handle commands and incoming data until termination is requested"""
     while True:
+        if data_queue.empty():
+            # All data received so far are processed, so readings missing from old rows are not waiting in the queue
+            data_writer.flush_stale()
         try:
             cmd = keyboard_manager.key_to_robot_command(key_mgr.get_key_nowait())
             if cmd:
