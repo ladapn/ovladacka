@@ -67,6 +67,13 @@ class InputDataWriter:
         for packet_id, packet_data in packets:
             self.id_to_writer[packet_id].write_packet(packet_id, packet_data)
 
+    def flush_stale(self):
+        """
+        Let all writers write data that have been waiting too long (see PacketWriter.flush_stale)
+        """
+        for packet_id in self.id_to_writer:
+            self.id_to_writer[packet_id].flush_stale()
+
     def close(self):
         """
         Close all writers
