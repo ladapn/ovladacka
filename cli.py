@@ -22,6 +22,8 @@ def parse_args(argv=None):
     parser.add_argument('-o', '--output-dir', default=OUTPUT_DIR,
                         help=f'folder to write robot data into; each run gets its own subfolder '
                              f'(default: {OUTPUT_DIR} in the current folder)')
+    parser.add_argument('-s', '--simulate', action='store_true',
+                        help='run without robot, using simulated robot data; no connection configuration is needed')
     parser.add_argument('-v', '--verbose', action='store_true',
                         help='show debug messages, including the raw data received from the robot')
     return parser.parse_args(argv)

@@ -36,22 +36,27 @@ class InputDataWriter:
         """
         self.id_to_writer = {}
 
-        # fixme -> shouldn't be nescessary...
-        usnd_packet_ids = [100, 101, 102, 103]
+        # All ultrasound packets go to one writer; its columns follow the order of packet ids in the definition
+        usnd_packet_ids = [packet_id for packet_id in packet_info if packet_info[packet_id]['writer'] == 'ultrasound']
         usnd_writer = None
 
         path = pathlib.Path(path)
 
         for packet_id in packet_info:
             file_path = str(path / (filename_prefix + '_' + packet_info[packet_id]['name']))
-            if packet_info[packet_id]['writer'] == 'generic':
+            writer = packet_info[packet_id]['writer']
+            if writer == 'generic':
                 self.id_to_writer[packet_id] = packet_writer.StatusPacketWriter(file_path,
                                                                                 packet_info[packet_id]['header'])
-            elif packet_info[packet_id]['writer'] == 'ultrasound':
+            elif writer == 'ultrasound':
                 if not usnd_writer:
-                    usnd_writer = packet_writer.USNDPacketWriter(file_path, usnd_packet_ids)
+                    usnd_writer = packet_writer.USNDPacketWriter(file_path, usnd_packet_ids,
+                                                                 packet_info[packet_id]['header'])
 
                 self.id_to_writer[packet_id] = usnd_writer
+            else:
+                self.close()
+                raise ValueError(f'Unknown writer "{writer}" for packet id {packet_id}')
 
     def write(self, packets):
         """
@@ -61,6 +66,13 @@ class InputDataWriter:
         """
         for packet_id, packet_data in packets:
             self.id_to_writer[packet_id].write_packet(packet_id, packet_data)
+
+    def flush_stale(self):
+        """
+        Let all writers write data that have been waiting too long (see PacketWriter.flush_stale)
+        """
+        for packet_id in self.id_to_writer:
+            self.id_to_writer[packet_id].flush_stale()
 
     def close(self):
         """

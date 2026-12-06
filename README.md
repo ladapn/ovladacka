@@ -40,8 +40,14 @@ to write it somewhere else:
 `$ python ovladacka.py -o ~/wallckr_data`
 
 Use `-v`/`--verbose` to also show ovladacka's debug messages, such as every burst of raw data received from the robot.
+
 #### Simulation mode
-Coming soon... 
+`$ python ovladacka.py --simulate`
+
+ovladacka runs without a robot and without `connection.json`. A simulated robot sends a status packet and a 
+measurement from each ultrasound sensor ten times per second, which are processed and written to `robot_outputs/` just 
+like real robot data. Commands from the keyboard are accepted but ignored. The other options work the same as in 
+normal mode.
 
 ## Deta exchange with robot
 ### Data sent from ovladacka to robot
@@ -72,9 +78,6 @@ divided into simple packets. These packets are received, decoded and writen to f
 ovladacka uses pynput package to capture keyboard and pynput does not seem to work on Wayland
 
 Workaround: use Xorg instead 
-
-## TODO
-- implement simulation mode so that ovladacka can be run without connection to the actual robot
 
 ## Contributing
 In case you would like to fix or improve anything, feel free to create a pull request. 

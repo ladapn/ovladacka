@@ -31,6 +31,11 @@ class TestParseArgs(unittest.TestCase):
         self.assertEqual(cli.parse_args(['-p', 'p.json']).packet_definition, 'p.json')
         self.assertEqual(cli.parse_args(['--packet-definition', 'p.json']).packet_definition, 'p.json')
 
+    def test_simulate_option(self):
+        self.assertFalse(cli.parse_args([]).simulate)
+        self.assertTrue(cli.parse_args(['-s']).simulate)
+        self.assertTrue(cli.parse_args(['--simulate']).simulate)
+
     def test_verbose_option(self):
         self.assertFalse(cli.parse_args([]).verbose)
         self.assertTrue(cli.parse_args(['-v']).verbose)

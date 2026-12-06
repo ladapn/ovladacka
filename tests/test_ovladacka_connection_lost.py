@@ -26,7 +26,7 @@ class DroppingConnection(RobotConnection):
         self.disconnected = True
 
 
-# Packet 80, as the simulated connection sends it
+# A valid packet 80
 PACKET = b'P\x1f\x9d\x06\x00T\xd6\xa7\nu\x00\x00\x00\x00\x00\x8e'
 
 
