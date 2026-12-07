@@ -47,6 +47,46 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           uv run --project "$GITHUB_WORKSPACE" ovladacka --help
-          uv run --project "$GITHUB_WORKSPACE" python -c "import cli, os; assert os.path.isfile(cli.PACKET_DEF_FILE), cli.PACKET_DEF_FILE"
+          uv run --project "$GITHUB_WORKSPACE" python -c "from ovladacka import cli; assert cli.PACKET_DEF_FILE.is_file(), cli.PACKET_DEF_FILE"
       - name: Run tests
         run: uv run pytest
+
+  wheel:
+    # Checks a regular (non-editable) install: the wheel is installed into a fresh virtual environment and run from a
+    # folder outside the repository, so it can only use what the wheel contains.
+    runs-on: ubuntu-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.13"
+          enable-cache: true
+      - name: Install Qt system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1
+      - name: Build the wheel
+        run: uv build --wheel
+      - name: Install the wheel into a fresh virtual environment
+        working-directory: ${{ runner.temp }}
+        run: |
+          # Runtime dependencies at the versions locked in uv.lock, then the wheel itself (not editable)
+          uv export --project "$GITHUB_WORKSPACE" --locked --no-dev --no-emit-project --no-hashes -o requirements.txt
+          uv venv wheel-venv
+          uv pip install --python wheel-venv -r requirements.txt "$GITHUB_WORKSPACE"/dist/*.whl
+          echo "$RUNNER_TEMP/wheel-venv/bin" >> "$GITHUB_PATH"
+      - name: Run the installed ovladacka outside the repository
+        working-directory: ${{ runner.temp }}
+        run: |
+          ovladacka --help
+          # ovladacka runs until it is quit, so timeout stops it after 5 seconds and exits with 124: it ran. Any other
+          # status means it stopped on its own, e.g. because the packaged packet definition was not found.
+          status=0
+          timeout 5 ovladacka --simulate -o sim-output || status=$?
+          if [ "$status" -ne 124 ]; then
+            echo "ovladacka --simulate exited with $status, expected the timeout status 124"
+            exit 1
+          fi
+          ls sim-output/*/*_status.csv

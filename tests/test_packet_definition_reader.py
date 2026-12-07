@@ -3,7 +3,8 @@ import os
 import tempfile
 import unittest
 
-from data_parsers import packet_definition_reader
+from ovladacka import cli
+from ovladacka.data_parsers import packet_definition_reader
 
 
 class TestReadPacketDefinition(unittest.TestCase):
@@ -47,8 +48,7 @@ class TestReadPacketDefinition(unittest.TestCase):
                          {100: usnd_info, 101: usnd_info, 7: status_info})
 
     def test_shipped_definition_is_valid(self):
-        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'packet_definition.json')
-        packet_info = packet_definition_reader.read_packet_definition(path)
+        packet_info = packet_definition_reader.read_packet_definition(cli.PACKET_DEF_FILE)
         self.assertEqual(sorted(packet_info), [80, 100, 101, 102, 103])
 
     def test_top_level_not_list(self):

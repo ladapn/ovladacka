@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from unittest import mock
 
-import ovladacka
-from connection import simulated_connection
-from connection.robot_connection import ConnectionLostError
-from data_parsers import incoming_data_processor, packet_definition_reader
+from ovladacka import app
+from ovladacka.connection import simulated_connection
+from ovladacka.connection.robot_connection import ConnectionLostError
+from ovladacka.data_parsers import incoming_data_processor, packet_definition_reader
 
 
 class FakeClock:
@@ -78,7 +78,7 @@ class TestSimConnection(SimTestCase):
         self.assertEqual(self.clock.now, 1000.0)
 
     def test_burst_holds_valid_packets(self):
-        packet_def = packet_definition_reader.read_packet_definition(ovladacka.PACKET_DEF_FILE)
+        packet_def = packet_definition_reader.read_packet_definition(app.PACKET_DEF_FILE)
         processor = incoming_data_processor.InputDataProcessor(packet_def)
         self.conn.connect()
         self.conn.wait_for_notifications(1.0)
@@ -106,13 +106,13 @@ class TestSimulationMode(SimTestCase):
     def test_main_runs_without_connection_config(self):
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = os.path.join(tmp, 'out')
-            with mock.patch.object(ovladacka.keyboard_manager, 'KeyboardManager') as key_mgr, \
-                    mock.patch.object(ovladacka.btle_connection, 'BTLEConnection') as btle_conn, \
-                    self.assertNoLogs(ovladacka.logger, 'ERROR'):
+            with mock.patch.object(app.keyboard_manager, 'KeyboardManager') as key_mgr, \
+                    mock.patch.object(app.btle_connection, 'BTLEConnection') as btle_conn, \
+                    self.assertNoLogs(app.logger, 'ERROR'):
                 # Run the loop for a simulated second (each loop iteration waits NOTIFICATION_TIMEOUT), then quit
                 key_mgr.return_value.get_key_nowait.side_effect = \
-                    [None] * 1000 + [ovladacka.keyboard_manager.TerminationRequested()]
-                ovladacka.main(os.path.join(tmp, 'missing.json'), ovladacka.PACKET_DEF_FILE, out_dir, simulate=True)
+                    [None] * 1000 + [app.keyboard_manager.TerminationRequested()]
+                app.main(os.path.join(tmp, 'missing.json'), app.PACKET_DEF_FILE, out_dir, simulate=True)
 
             btle_conn.assert_not_called()
             files = {name: pathlib.Path(root, name).read_text().splitlines()

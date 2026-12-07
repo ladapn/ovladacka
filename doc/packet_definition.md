@@ -1,6 +1,8 @@
 # packet_definition.json structure
-This file defines information needed to parse, process and write to a file data packets received from the robot. Let's 
-explain its content based on a simple example. 
+This file defines information needed to parse, process and write to a file data packets received from the robot. The 
+default one is [ovladacka/packet_definition.json](../ovladacka/packet_definition.json), which is installed with 
+ovladacka as package data; another file can be used with `-p FILE`/`--packet-definition FILE`. Let's explain its 
+content based on a simple example. 
 ```
 [
   {

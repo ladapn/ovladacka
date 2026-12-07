@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-import ovladacka
-from connection.robot_connection import ConnectionLostError, RobotConnection
+from ovladacka import app
+from ovladacka.connection.robot_connection import ConnectionLostError, RobotConnection
 
 
 class DroppingConnection(RobotConnection):
@@ -56,13 +56,13 @@ class TestConnectionLost(unittest.TestCase):
 
     def test_lost_connection_is_logged_and_cleaned_up(self):
         conn = DroppingConnection()
-        with mock.patch.object(ovladacka.btle_connection, 'BTLEConnection', return_value=conn), \
-                mock.patch.object(ovladacka.keyboard_manager, 'KeyboardManager') as key_mgr, \
-                self.assertLogs(ovladacka.logger, 'ERROR') as logs:
+        with mock.patch.object(app.btle_connection, 'BTLEConnection', return_value=conn), \
+                mock.patch.object(app.keyboard_manager, 'KeyboardManager') as key_mgr, \
+                self.assertLogs(app.logger, 'ERROR') as logs:
             key_mgr.return_value.get_key_nowait.return_value = None
-            status = ovladacka.main(self.config, ovladacka.PACKET_DEF_FILE, os.path.join(self.tmp.name, 'out'))
+            status = app.main(self.config, app.PACKET_DEF_FILE, os.path.join(self.tmp.name, 'out'))
 
-        self.assertEqual(status, ovladacka.EXIT_CONNECTION_LOST)
+        self.assertEqual(status, app.EXIT_CONNECTION_LOST)
         self.assertIn('Lost connection to robot: Robot disconnected', logs.output[0])
         self.assertTrue(conn.disconnected)
         key_mgr.return_value.__exit__.assert_called_once()
@@ -70,14 +70,14 @@ class TestConnectionLost(unittest.TestCase):
 
     def test_queued_data_saved_when_write_fails(self):
         out_dir = os.path.join(self.tmp.name, 'out')
-        with mock.patch.object(ovladacka.btle_connection, 'BTLEConnection',
+        with mock.patch.object(app.btle_connection, 'BTLEConnection',
                                side_effect=lambda *args: FailingWriteConnection(args[-1])), \
-                mock.patch.object(ovladacka.keyboard_manager, 'KeyboardManager') as key_mgr, \
-                self.assertLogs(ovladacka.logger, 'ERROR'):
-            key_mgr.return_value.get_key_nowait.return_value = ovladacka.keyboard_manager.QtCore.Qt.Key.Key_Up
-            status = ovladacka.main(self.config, ovladacka.PACKET_DEF_FILE, out_dir)
+                mock.patch.object(app.keyboard_manager, 'KeyboardManager') as key_mgr, \
+                self.assertLogs(app.logger, 'ERROR'):
+            key_mgr.return_value.get_key_nowait.return_value = app.keyboard_manager.QtCore.Qt.Key.Key_Up
+            status = app.main(self.config, app.PACKET_DEF_FILE, out_dir)
 
-        self.assertEqual(status, ovladacka.EXIT_CONNECTION_LOST)
+        self.assertEqual(status, app.EXIT_CONNECTION_LOST)
         files = [os.path.join(root, name) for root, _, names in os.walk(out_dir) for name in names]
         data_lines = [line for path in files for line in pathlib.Path(path).read_text().splitlines()[1:] if line]
         self.assertEqual(len(data_lines), 2)

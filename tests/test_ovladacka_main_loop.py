@@ -2,7 +2,7 @@ import queue
 import unittest
 from unittest import mock
 
-import ovladacka
+from ovladacka import app
 
 
 class TestMainLoop(unittest.TestCase):
@@ -15,12 +15,12 @@ class TestMainLoop(unittest.TestCase):
         robot_conn.wait_for_notifications.return_value = True
         key_mgr = mock.Mock()
         # One pass with no key pressed, then quit
-        key_mgr.get_key_nowait.side_effect = [None, ovladacka.keyboard_manager.TerminationRequested]
+        key_mgr.get_key_nowait.side_effect = [None, app.keyboard_manager.TerminationRequested]
         data_processor = mock.Mock()
         data_processor.process_incoming_data.side_effect = lambda data: data.upper()
         data_writer = mock.Mock()
 
-        ovladacka._run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue)
+        app._run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue)
 
         self.assertEqual(robot_conn.wait_for_notifications.call_count, 1)
         self.assertEqual([c.args[0] for c in data_writer.write.call_args_list], [b'FIRST', b'SECOND', b'THIRD'])

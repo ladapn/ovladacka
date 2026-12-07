@@ -1,6 +1,6 @@
 import unittest
 
-from data_parsers import packet_parser
+from ovladacka.data_parsers import packet_parser
 
 
 class PacketParserTestCase(unittest.TestCase):

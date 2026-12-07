@@ -7,7 +7,7 @@ import time
 
 from bleak import BleakClient, BleakScanner
 
-from connection.robot_connection import ConnectionLostError, RobotConnection
+from ovladacka.connection.robot_connection import ConnectionLostError, RobotConnection
 
 logger = logging.getLogger(__name__)
 

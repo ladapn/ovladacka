@@ -1,7 +1,7 @@
 import logging
 import unittest
 
-from data_parsers import incoming_data_processor
+from ovladacka.data_parsers import incoming_data_processor
 
 
 class InputDataProcessorTestCase(unittest.TestCase):

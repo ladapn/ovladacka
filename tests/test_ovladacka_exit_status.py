@@ -10,10 +10,10 @@ from unittest import mock
 
 import pytest
 
-import ovladacka
-from connection.robot_connection import ConnectionLostError
+from ovladacka import app
+from ovladacka.connection.robot_connection import ConnectionLostError
 
-REPO_DIR = Path(ovladacka.__file__).resolve().parent
+REPO_DIR = Path(__file__).resolve().parent.parent
 
 
 class TestMainExitStatus(unittest.TestCase):
@@ -23,11 +23,11 @@ class TestMainExitStatus(unittest.TestCase):
         self.out_dir = os.path.join(self.tmp.name, 'out')
         self.config = self._write_config({'BTLE': {'name': 'test',
                                                    'char_uuid': '0000FFE1-0000-1000-8000-00805F9B34FB'}})
-        patcher = mock.patch.object(ovladacka.keyboard_manager, 'KeyboardManager')
+        patcher = mock.patch.object(app.keyboard_manager, 'KeyboardManager')
         self.key_mgr = patcher.start().return_value
         self.addCleanup(patcher.stop)
         # Escape is pressed right away
-        self.key_mgr.get_key_nowait.side_effect = ovladacka.keyboard_manager.TerminationRequested
+        self.key_mgr.get_key_nowait.side_effect = app.keyboard_manager.TerminationRequested
 
     def _write_config(self, config):
         path = os.path.join(self.tmp.name, 'connection.json')
@@ -35,13 +35,13 @@ class TestMainExitStatus(unittest.TestCase):
             json.dump(config, f)
         return path
 
-    def _main(self, config=None, packet_def_file=ovladacka.PACKET_DEF_FILE, simulate=False):
-        return ovladacka.main(config or self.config, packet_def_file, self.out_dir, simulate)
+    def _main(self, config=None, packet_def_file=app.PACKET_DEF_FILE, simulate=False):
+        return app.main(config or self.config, packet_def_file, self.out_dir, simulate)
 
     def test_normal_quit_in_simulation_mode(self):
-        with self.assertLogs(ovladacka.logger, 'INFO') as logs:
+        with self.assertLogs(app.logger, 'INFO') as logs:
             status = self._main(simulate=True)
-        self.assertEqual(status, ovladacka.EXIT_OK)
+        self.assertEqual(status, app.EXIT_OK)
         self.assertEqual(status, 0)
         self.assertIn('Good Bye', logs.output[-1])
 
@@ -49,80 +49,80 @@ class TestMainExitStatus(unittest.TestCase):
         conn = mock.MagicMock()
         conn.__enter__.return_value = conn
         conn.wait_for_notifications.return_value = False
-        with mock.patch.object(ovladacka.btle_connection, 'BTLEConnection', return_value=conn):
-            self.assertEqual(self._main(), ovladacka.EXIT_OK)
+        with mock.patch.object(app.btle_connection, 'BTLEConnection', return_value=conn):
+            self.assertEqual(self._main(), app.EXIT_OK)
 
     def test_missing_connection_configuration(self):
-        with self.assertLogs(ovladacka.logger, 'ERROR'):
+        with self.assertLogs(app.logger, 'ERROR'):
             status = self._main(config=os.path.join(self.tmp.name, 'missing.json'))
-        self.assertEqual(status, ovladacka.EXIT_ERROR)
+        self.assertEqual(status, app.EXIT_ERROR)
 
     def test_incomplete_connection_configuration(self):
         config = self._write_config({'BTLE': {'name': 'test'}})
-        with self.assertLogs(ovladacka.logger, 'ERROR'):
-            self.assertEqual(self._main(config=config), ovladacka.EXIT_ERROR)
+        with self.assertLogs(app.logger, 'ERROR'):
+            self.assertEqual(self._main(config=config), app.EXIT_ERROR)
 
     def test_packet_definition_cannot_be_loaded(self):
-        with self.assertLogs(ovladacka.logger, 'ERROR') as logs:
+        with self.assertLogs(app.logger, 'ERROR') as logs:
             status = self._main(packet_def_file=os.path.join(self.tmp.name, 'missing.json'), simulate=True)
-        self.assertEqual(status, ovladacka.EXIT_ERROR)
+        self.assertEqual(status, app.EXIT_ERROR)
         self.assertIn('Cannot load packet definition', logs.output[-1])
 
     def test_output_cannot_be_written(self):
-        with mock.patch.object(ovladacka.input_data_writer, 'prepare_output_folder', side_effect=OSError('denied')), \
-                self.assertLogs(ovladacka.logger, 'ERROR') as logs:
+        with mock.patch.object(app.input_data_writer, 'prepare_output_folder', side_effect=OSError('denied')), \
+                self.assertLogs(app.logger, 'ERROR') as logs:
             status = self._main(simulate=True)
-        self.assertEqual(status, ovladacka.EXIT_ERROR)
+        self.assertEqual(status, app.EXIT_ERROR)
         self.assertIn('Cannot write robot data', logs.output[0])
 
     def test_robot_cannot_be_connected(self):
-        with mock.patch.object(ovladacka.simulated_connection.SimConnection, 'connect', return_value=False), \
-                self.assertLogs(ovladacka.logger, 'ERROR') as logs:
+        with mock.patch.object(app.simulated_connection.SimConnection, 'connect', return_value=False), \
+                self.assertLogs(app.logger, 'ERROR') as logs:
             status = self._main(simulate=True)
-        self.assertEqual(status, ovladacka.EXIT_ERROR)
+        self.assertEqual(status, app.EXIT_ERROR)
         self.assertIn('Connection error: Failed to connect to robot', logs.output[0])
 
     def test_connection_lost(self):
         self.key_mgr.get_key_nowait.side_effect = None
         self.key_mgr.get_key_nowait.return_value = None
-        with mock.patch.object(ovladacka.simulated_connection.SimConnection, 'wait_for_notifications',
+        with mock.patch.object(app.simulated_connection.SimConnection, 'wait_for_notifications',
                                side_effect=ConnectionLostError('Robot disconnected')), \
-                self.assertLogs(ovladacka.logger, 'ERROR') as logs:
+                self.assertLogs(app.logger, 'ERROR') as logs:
             status = self._main(simulate=True)
-        self.assertEqual(status, ovladacka.EXIT_CONNECTION_LOST)
+        self.assertEqual(status, app.EXIT_CONNECTION_LOST)
         self.assertIn('Lost connection to robot', logs.output[0])
 
     def test_statuses_are_distinct(self):
-        statuses = {ovladacka.EXIT_OK, ovladacka.EXIT_ERROR, ovladacka.EXIT_CONNECTION_LOST}
+        statuses = {app.EXIT_OK, app.EXIT_ERROR, app.EXIT_CONNECTION_LOST}
         self.assertEqual(len(statuses), 3)
-        self.assertEqual(ovladacka.EXIT_OK, 0)
+        self.assertEqual(app.EXIT_OK, 0)
         # 2 is used by argparse for invalid command line options
         self.assertNotIn(2, statuses)
 
 
-@pytest.mark.parametrize('status', [ovladacka.EXIT_OK, ovladacka.EXIT_ERROR, ovladacka.EXIT_CONNECTION_LOST])
+@pytest.mark.parametrize('status', [app.EXIT_OK, app.EXIT_ERROR, app.EXIT_CONNECTION_LOST])
 def test_run_returns_main_status(status):
-    with mock.patch('ovladacka.main', return_value=status):
-        assert ovladacka.run([]) == status
+    with mock.patch.object(app, 'main', return_value=status):
+        assert app.run([]) == status
 
 
 def test_console_script_calls_run():
     """The ovladacka console script wrapper calls sys.exit(run()), so it exits with the status run() returns"""
     with open(REPO_DIR / 'pyproject.toml', 'rb') as f:
-        assert tomllib.load(f)['project']['scripts']['ovladacka'] == 'ovladacka:run'
+        assert tomllib.load(f)['project']['scripts']['ovladacka'] == 'ovladacka.app:run'
 
 
 def test_invalid_option_exits_with_2():
     with pytest.raises(SystemExit) as exc_info:
-        ovladacka.run(['--no-such-option'])
+        app.run(['--no-such-option'])
     assert exc_info.value.code == 2
 
 
 def test_script_exits_with_status(tmp_path):
-    """Running ovladacka.py as a script passes the status on to the shell"""
+    """Running python -m ovladacka passes the status on to the shell"""
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
-    result = subprocess.run([sys.executable, ovladacka.__file__, '--simulate', '-o', str(tmp_path),
+    result = subprocess.run([sys.executable, '-m', 'ovladacka', '--simulate', '-o', str(tmp_path),
                              '-p', str(tmp_path / 'missing.json')],
-                            env=env, capture_output=True, text=True, check=False, timeout=60)
-    assert result.returncode == ovladacka.EXIT_ERROR
+                            cwd=tmp_path, env=env, capture_output=True, text=True, check=False, timeout=60)
+    assert result.returncode == app.EXIT_ERROR
     assert 'Cannot load packet definition' in result.stderr

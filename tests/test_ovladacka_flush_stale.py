@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-import ovladacka
-from data_writers import input_data_writer, packet_writer
+from ovladacka import app
+from ovladacka.data_writers import input_data_writer, packet_writer
 
 PACKET_DEFINITION = {packet_id: {"writer": "ultrasound", "name": "ultrasound",
                                  "header": ['front', 'right_front', 'right_center', 'right_back']}
@@ -28,7 +28,7 @@ class TestRunLoopFlushStale(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.clock = FakeClock()
-        patcher = mock.patch('data_writers.packet_writer.time.monotonic', self.clock)
+        patcher = mock.patch('ovladacka.data_writers.packet_writer.time.monotonic', self.clock)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.data_queue = queue.Queue()
@@ -44,17 +44,17 @@ class TestRunLoopFlushStale(unittest.TestCase):
 
     def run_loop(self, robot_conn, keys):
         key_mgr = mock.Mock()
-        key_mgr.get_key_nowait.side_effect = keys + [ovladacka.keyboard_manager.TerminationRequested()]
-        ovladacka._run_loop(robot_conn, key_mgr, self.data_processor, self.data_writer, self.data_queue)
+        key_mgr.get_key_nowait.side_effect = keys + [app.keyboard_manager.TerminationRequested()]
+        app._run_loop(robot_conn, key_mgr, self.data_processor, self.data_writer, self.data_queue)
 
     def test_flush_stale_called_on_passes_without_data(self):
         robot_conn = mock.Mock()
         robot_conn.wait_for_notifications.return_value = False
         data_writer = mock.Mock()
         key_mgr = mock.Mock()
-        key_mgr.get_key_nowait.side_effect = [None, None, ovladacka.keyboard_manager.TerminationRequested()]
+        key_mgr.get_key_nowait.side_effect = [None, None, app.keyboard_manager.TerminationRequested()]
 
-        ovladacka._run_loop(robot_conn, key_mgr, mock.Mock(), data_writer, queue.Queue())
+        app._run_loop(robot_conn, key_mgr, mock.Mock(), data_writer, queue.Queue())
 
         self.assertEqual(data_writer.flush_stale.call_count, 3)
         data_writer.write.assert_not_called()
@@ -72,7 +72,7 @@ class TestRunLoopFlushStale(unittest.TestCase):
         robot_conn.wait_for_notifications.side_effect = lambda timeout: not self.data_queue.empty()
         robot_conn.write.side_effect = stalled_write
 
-        self.run_loop(robot_conn, [None, ovladacka.keyboard_manager.QtCore.Qt.Key.Key_Up] + [None] * 5)
+        self.run_loop(robot_conn, [None, app.keyboard_manager.QtCore.Qt.Key.Key_Up] + [None] * 5)
 
         # One complete row, written before close()
         self.assertEqual(self.read_lines('ultrasound'), [USND_HEADER, '10,1,2,2,2,2'])
