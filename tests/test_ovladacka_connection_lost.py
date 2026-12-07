@@ -59,8 +59,9 @@ class TestConnectionLost(unittest.TestCase):
                 mock.patch.object(ovladacka.keyboard_manager, 'KeyboardManager') as key_mgr, \
                 self.assertLogs(ovladacka.logger, 'ERROR') as logs:
             key_mgr.return_value.get_key_nowait.return_value = None
-            ovladacka.main(self.config, ovladacka.PACKET_DEF_FILE, os.path.join(self.tmp.name, 'out'))
+            status = ovladacka.main(self.config, ovladacka.PACKET_DEF_FILE, os.path.join(self.tmp.name, 'out'))
 
+        self.assertEqual(status, ovladacka.EXIT_CONNECTION_LOST)
         self.assertIn('Lost connection to robot: Robot disconnected', logs.output[0])
         self.assertTrue(conn.disconnected)
         key_mgr.return_value.__exit__.assert_called_once()
@@ -73,8 +74,9 @@ class TestConnectionLost(unittest.TestCase):
                 mock.patch.object(ovladacka.keyboard_manager, 'KeyboardManager') as key_mgr, \
                 self.assertLogs(ovladacka.logger, 'ERROR'):
             key_mgr.return_value.get_key_nowait.return_value = ovladacka.keyboard_manager.QtCore.Qt.Key.Key_Up
-            ovladacka.main(self.config, ovladacka.PACKET_DEF_FILE, out_dir)
+            status = ovladacka.main(self.config, ovladacka.PACKET_DEF_FILE, out_dir)
 
+        self.assertEqual(status, ovladacka.EXIT_CONNECTION_LOST)
         files = [os.path.join(root, name) for root, _, names in os.walk(out_dir) for name in names]
         data_lines = [line for path in files for line in open(path).read().splitlines()[1:] if line]
         self.assertEqual(len(data_lines), 2)

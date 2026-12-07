@@ -10,8 +10,9 @@ class TestRun(unittest.TestCase):
                 mock.patch('cli.PACKET_DEF_FILE', '/nonexistent/packet_definition.json'), \
                 mock.patch('ovladacka.main') as main, \
                 self.assertLogs('ovladacka', level='ERROR') as logs:
-            ovladacka.run([])
+            status = ovladacka.run([])
         main.assert_not_called()
+        self.assertEqual(status, ovladacka.EXIT_ERROR)
         self.assertIn('-p PACKET_DEFINITION', logs.output[0])
         self.assertIn('pip install -e .', logs.output[0])
 
@@ -27,9 +28,10 @@ class TestRun(unittest.TestCase):
         main.assert_called_once_with(mock.ANY, mock.ANY, mock.ANY, True)
 
     def test_default_packet_definition_present(self):
-        with mock.patch('ovladacka.main') as main:
-            ovladacka.run([])
+        with mock.patch('ovladacka.main', return_value=ovladacka.EXIT_OK) as main:
+            status = ovladacka.run([])
         main.assert_called_once()
+        self.assertEqual(status, ovladacka.EXIT_OK)
 
 
 if __name__ == '__main__':
