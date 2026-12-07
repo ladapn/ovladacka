@@ -6,3 +6,6 @@ venv/
 .idea
 .coverage
 connection.json
+build/
+dist/
+*.egg-info/

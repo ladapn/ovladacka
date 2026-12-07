@@ -124,7 +124,18 @@ def _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
             _save_queued_data(data_processor, data_writer, data_queue)
 
 
-if __name__ == '__main__':
-    args = parse_args()
+def run(argv=None):
+    """Command line entry point"""
+    args = parse_args(argv)
     configure_logging(args.verbose)
+    if args.packet_definition == PACKET_DEF_FILE and not os.path.isfile(PACKET_DEF_FILE):
+        # Only editable installs (pip install -e .) keep the default files next to the program
+        logger.error(f'Default packet definition file "{PACKET_DEF_FILE}" was not found. ovladacka is probably '
+                     'installed without -e; reinstall it with "pip install -e ." from the ovladacka repository, '
+                     'or pass the files explicitly with -p PACKET_DEFINITION (and -c CONFIG unless simulating)')
+        return
     main(args.config, args.packet_definition, args.output_dir, args.simulate)
+
+
+if __name__ == '__main__':
+    run()
