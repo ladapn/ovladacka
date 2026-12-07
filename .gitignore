@@ -3,6 +3,7 @@
 __pycache__/
 robot_outputs/
 venv/
+.venv/
 .idea
 .coverage
 connection.json
