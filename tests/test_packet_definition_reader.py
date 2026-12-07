@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+
 from data_parsers import packet_definition_reader
 
 

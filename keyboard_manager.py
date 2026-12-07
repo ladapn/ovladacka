@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 def key_to_robot_command(key):
-    return KEY_TO_ROBOT_COMMAND.get(key, None)
+    return KEY_TO_ROBOT_COMMAND.get(key)
 
 
 class TerminationRequested(Exception):

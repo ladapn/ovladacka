@@ -1,5 +1,6 @@
 import struct
 import time
+
 from connection.robot_connection import ConnectionLostError, RobotConnection
 
 PACKET_PERIOD = 0.1

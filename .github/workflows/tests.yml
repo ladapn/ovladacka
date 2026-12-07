@@ -9,6 +9,19 @@ permissions:
   contents: read
 
 jobs:
+  ruff:
+    # ruff's results don't depend on the Python version, so it runs once, outside the test matrix. Only the dev group
+    # is installed (no PyQt6 or bleak); ruff's version comes from uv.lock.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.13"
+          enable-cache: true
+      - name: Run ruff
+        run: uv run --locked --only-group dev ruff check .
+
   pytest:
     runs-on: ubuntu-latest
     strategy:

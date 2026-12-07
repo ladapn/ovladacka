@@ -2,6 +2,7 @@ import logging
 import os
 import queue
 import time
+
 import keyboard_manager
 from cli import CONFIG_FILE, OUTPUT_DIR, PACKET_DEF_FILE, configure_logging, parse_args
 from connection import btle_connection, connection_config_reader, simulated_connection

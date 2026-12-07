@@ -1,5 +1,6 @@
 import json
 import os
+import pathlib
 import tempfile
 import unittest
 from unittest import mock
@@ -76,7 +77,7 @@ class TestConnectionLost(unittest.TestCase):
             ovladacka.main(self.config, ovladacka.PACKET_DEF_FILE, out_dir)
 
         files = [os.path.join(root, name) for root, _, names in os.walk(out_dir) for name in names]
-        data_lines = [line for path in files for line in open(path).read().splitlines()[1:] if line]
+        data_lines = [line for path in files for line in pathlib.Path(path).read_text().splitlines()[1:] if line]
         self.assertEqual(len(data_lines), 2)
 
 

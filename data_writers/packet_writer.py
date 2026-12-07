@@ -21,21 +21,18 @@ class PacketWriter(ABC):
         :param packet_id: packet id
         :param packet_data: list of values of packet fields
         """
-        pass
 
     @abstractmethod
     def close(self):
         """
-        Perform operation needed before writer lifetime ends - usually close a file 
+        Perform operation needed before writer lifetime ends - usually close a file
         """
-        pass
 
     def flush_stale(self, now=None):
         """
         Write data that have been waiting too long to be written; does nothing unless a writer holds data back
         :param now: current time.monotonic() value, defaults to the actual current time
         """
-        pass
 
 
 class USNDPacketWriter(PacketWriter):
@@ -61,7 +58,8 @@ class USNDPacketWriter(PacketWriter):
         self.usnd_packet_ids = usnd_packet_ids
         self.column_names = list(column_names)
         self.closed = False
-        self.usnd_file = open(path + '.csv', 'w', newline='')
+        # The file stays open for the writer's lifetime and is closed in close()
+        self.usnd_file = open(path + '.csv', 'w', newline='')  # noqa: SIM115
         self.usnd_csv = csv.writer(self.usnd_file)
         self.usnd_csv.writerow(['tick_ms'] + self.column_names + ['right_min'])
         self.usnd_file.flush()
@@ -130,7 +128,8 @@ class StatusPacketWriter(PacketWriter):
         :param str path: path including name of the output file without extension
         :param list[str] header: list of strings corresponding to names of columns in csv header
         """
-        self.status_file = open(path + '.csv', 'w', newline='')
+        # The file stays open for the writer's lifetime and is closed in close()
+        self.status_file = open(path + '.csv', 'w', newline='')  # noqa: SIM115
         self.status_csv = csv.writer(self.status_file)
         self.status_csv.writerow(header)
 

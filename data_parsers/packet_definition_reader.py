@@ -14,7 +14,6 @@ class PacketDefinitionError(Exception):
     """
     Exception to be thrown when packet definition is not valid. Method __str__() holds the actual reason
     """
-    pass
 
 
 def _validate_definition(index, definition):

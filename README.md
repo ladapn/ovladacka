@@ -114,12 +114,19 @@ Run the tests with:
 
 `$ QT_QPA_PLATFORM=offscreen uv run pytest`
 
+Check the code with ruff (the rules are set in `[tool.ruff]` in `pyproject.toml`):
+
+`$ uv run ruff check .`
+
+`$ uv run ruff check --fix .` fixes the findings that can be fixed automatically. Formatting (`ruff format`) is not 
+applied or checked yet.
+
 Runtime dependencies are listed in `[project] dependencies` in `pyproject.toml`, development tools in 
 `[dependency-groups] dev`. After changing them, update the lock file with `$ uv lock` (or add a dependency with 
 `$ uv add PACKAGE`, which does both) and commit `uv.lock` together with `pyproject.toml`. `uv.lock` covers all 
 platforms (Linux, macOS, Windows) and all supported Python versions.
 
-The tests are run on every push and pull request by GitHub Actions.
+The tests and the ruff check are run on every push and pull request by GitHub Actions.
 
 ## License
 This project is licensed under the MIT license.
