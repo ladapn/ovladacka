@@ -19,8 +19,9 @@ tools.
 ovladacka opens a Qt window, so it needs a graphical session. On Linux with X11, Qt also needs the system package 
 `libxcb-cursor0` (e.g. `$ sudo apt install libxcb-cursor0`).
 
-Without uv, `$ pip install -e .` also works, but it installs the newest matching dependency versions rather than 
-the locked ones.
+Without uv, `$ pip install -e .` also works, but it doesn't use the locked versions: pip installs any dependency 
+versions that meet the minimums in `pyproject.toml`. To get the development tools (pytest, ruff) as well, use 
+`$ pip install -e . --group dev` (needs pip 25.1 or newer).
 
 Only editable installs (`uv sync` or `pip install -e .`) are supported: the default `connection.json` and 
 `packet_definition.json` are still read from the cloned repository, so keep it in place. With a plain 
@@ -46,7 +47,8 @@ wallckr uses an HM-10 module with one characteristic for both directions; for it
 
 (`$ uv run python ovladacka.py` works too.) To run it from another folder, point uv at the repository with 
 `--project`, e.g. `$ uv run --project ~/ovladacka ovladacka`. If you activate the virtual environment 
-(`$ source .venv/bin/activate`), the `ovladacka` command can be used directly, from any folder.
+(`$ source .venv/bin/activate`, or `.venv\Scripts\activate` on Windows), the `ovladacka` command can be used 
+directly, from any folder.
 
 By default, `connection.json` and `packet_definition.json` are read from the ovladacka folder, wherever you run it 
 from. To use different files, pass them on the command line:
