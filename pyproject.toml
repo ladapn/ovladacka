@@ -10,16 +10,25 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
 dependencies = [
-    "pandas",
-    "PyQt6",
-    "bleak",
+    "PyQt6>=6.11",
+    "bleak>=3.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[tool.uv]
+# uv.lock was created and tested with uv 0.11 and 0.13; CI pins the exact version.
+required-version = ">=0.11"
 
 [project.scripts]
 ovladacka = "ovladacka:run"
 
 [tool.setuptools]
-# Only editable installs (pip install -e .) are supported: the default connection.json and
+# Only editable installs (uv sync, or pip install -e .) are supported: the default connection.json and
 # packet_definition.json are read from the repository next to cli.py and are not installed.
 py-modules = ["cli", "keyboard_manager", "ovladacka"]
 packages = ["connection", "data_parsers", "data_writers"]
