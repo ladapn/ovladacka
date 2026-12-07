@@ -18,8 +18,9 @@ class TestOutputDirErrors(unittest.TestCase):
     def _run_main(self, output_dir):
         with mock.patch.object(ovladacka.keyboard_manager, 'KeyboardManager') as key_mgr, \
                 self.assertLogs(ovladacka.logger, 'ERROR') as logs:
-            ovladacka.main(self.config, ovladacka.PACKET_DEF_FILE, output_dir)
+            status = ovladacka.main(self.config, ovladacka.PACKET_DEF_FILE, output_dir)
         key_mgr.assert_not_called()
+        self.assertEqual(status, ovladacka.EXIT_ERROR)
         return logs.output
 
     def test_output_dir_is_a_file(self):
