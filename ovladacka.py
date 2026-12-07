@@ -1,6 +1,7 @@
 import logging
 import os
 import queue
+import sys
 import time
 import keyboard_manager
 from cli import CONFIG_FILE, OUTPUT_DIR, PACKET_DEF_FILE, configure_logging, parse_args
@@ -13,9 +14,17 @@ logger = logging.getLogger(__name__)
 
 NOTIFICATION_TIMEOUT = 0.001
 
+# Exit statuses; 2 is left out because argparse exits with it on invalid command line options
+EXIT_OK = 0
+EXIT_ERROR = 1  # ovladacka could not start, e.g. a missing or invalid file, or the robot cannot be connected to
+EXIT_CONNECTION_LOST = 3  # the connection was lost while running; data received until then were saved
+
 
 def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OUTPUT_DIR, simulate=False):
-    """Main entry point for the robot controller application"""
+    """
+    Main entry point for the robot controller application
+    :return int: exit status, EXIT_OK on a normal quit, EXIT_ERROR or EXIT_CONNECTION_LOST on an error
+    """
     incoming_data_queue = queue.Queue()
 
     # Create robot connection
@@ -24,13 +33,13 @@ def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OU
     else:
         robot_conn = _create_btle_connection(config_file, incoming_data_queue)
         if robot_conn is None:
-            return
+            return EXIT_ERROR
 
     # Load packet definition
     packet_def = packet_definition_reader.read_packet_definition(packet_def_file)
     if not packet_def:
         logger.error('Cannot load packet definition')
-        return
+        return EXIT_ERROR
 
     # Create data processor and writer
     data_processor = incoming_data_processor.InputDataProcessor(packet_def)
@@ -41,7 +50,7 @@ def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OU
         data_writer = input_data_writer.InputDataWriter(packet_def, output_path, time_str)
     except OSError as e:
         logger.error(f'Cannot write robot data to "{output_dir}": {e}')
-        return
+        return EXIT_ERROR
 
     key_mgr = keyboard_manager.KeyboardManager()
 
@@ -52,12 +61,13 @@ def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OU
             _main_loop(robot_conn, key_mgr, data_processor, data_writer, incoming_data_queue)
     except ConnectionLostError as e:
         logger.error(f'Lost connection to robot: {e}. Data received until then were saved to "{output_path}".')
-        return
+        return EXIT_CONNECTION_LOST
     except RuntimeError as e:
         logger.error(f'Connection error: {e}')
-        return
+        return EXIT_ERROR
 
     logger.info('Disconnected... Good Bye!')
+    return EXIT_OK
 
 
 def _create_btle_connection(config_file, incoming_data_queue):
@@ -125,7 +135,10 @@ def _run_loop(robot_conn, key_mgr, data_processor, data_writer, data_queue):
 
 
 def run(argv=None):
-    """Command line entry point"""
+    """
+    Command line entry point
+    :return int: exit status, see main(); the ovladacka console script exits with it
+    """
     args = parse_args(argv)
     configure_logging(args.verbose)
     if args.packet_definition == PACKET_DEF_FILE and not os.path.isfile(PACKET_DEF_FILE):
@@ -133,9 +146,9 @@ def run(argv=None):
         logger.error(f'Default packet definition file "{PACKET_DEF_FILE}" was not found. ovladacka is probably '
                      'installed without -e; reinstall it with "pip install -e ." from the ovladacka repository, '
                      'or pass the files explicitly with -p PACKET_DEFINITION (and -c CONFIG unless simulating)')
-        return
-    main(args.config, args.packet_definition, args.output_dir, args.simulate)
+        return EXIT_ERROR
+    return main(args.config, args.packet_definition, args.output_dir, args.simulate)
 
 
 if __name__ == '__main__':
-    run()
+    sys.exit(run())

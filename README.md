@@ -62,6 +62,16 @@ measurement from each ultrasound sensor ten times per second, which are processe
 like real robot data. Commands from the keyboard are accepted but ignored. The other options work the same as in 
 normal mode.
 
+#### Exit status
+ovladacka exits with a status that tells scripts how the run ended:
+
+| Status | Meaning                                                                                                 |
+|--------|---------------------------------------------------------------------------------------------------------|
+| 0      | Normal quit (Escape or closing the window)                                                              |
+| 1      | Error: ovladacka could not start (e.g. missing or invalid file, robot cannot be connected to)           |
+| 2      | Invalid command line options                                                                            |
+| 3      | Connection to the robot was lost while running; data received until then were saved                     |
+
 ## Data exchange with robot
 ### Data sent from ovladacka to robot
 ovladacka opens a small window titled "Ovladacka Keyboard Control" and turns certain keystrokes to commands for the 
