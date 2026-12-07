@@ -3,13 +3,17 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import pytest
 
 import ovladacka
 from connection.robot_connection import ConnectionLostError
+
+REPO_DIR = Path(ovladacka.__file__).resolve().parent
 
 
 class TestMainExitStatus(unittest.TestCase):
@@ -100,10 +104,12 @@ class TestMainExitStatus(unittest.TestCase):
 def test_run_returns_main_status(status):
     with mock.patch('ovladacka.main', return_value=status):
         assert ovladacka.run([]) == status
-        # The ovladacka console script calls sys.exit(run())
-        with pytest.raises(SystemExit) as exc_info:
-            sys.exit(ovladacka.run([]))
-    assert exc_info.value.code == status
+
+
+def test_console_script_calls_run():
+    """The ovladacka console script wrapper calls sys.exit(run()), so it exits with the status run() returns"""
+    with open(REPO_DIR / 'pyproject.toml', 'rb') as f:
+        assert tomllib.load(f)['project']['scripts']['ovladacka'] == 'ovladacka:run'
 
 
 def test_invalid_option_exits_with_2():
@@ -116,6 +122,6 @@ def test_script_exits_with_status(tmp_path):
     """Running ovladacka.py as a script passes the status on to the shell"""
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
     result = subprocess.run([sys.executable, ovladacka.__file__, '--simulate', '-o', str(tmp_path),
-                             '-p', str(tmp_path / 'missing.json')], env=env, capture_output=True, text=True, check=False)
+                             '-p', str(tmp_path / 'missing.json')], env=env, capture_output=True, text=True, check=False, timeout=60)
     assert result.returncode == ovladacka.EXIT_ERROR
     assert 'Cannot load packet definition' in result.stderr

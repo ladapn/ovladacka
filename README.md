@@ -68,9 +68,11 @@ ovladacka exits with a status that tells scripts how the run ended:
 | Status | Meaning                                                                                                 |
 |--------|---------------------------------------------------------------------------------------------------------|
 | 0      | Normal quit (Escape or closing the window)                                                              |
-| 1      | Error: ovladacka could not start (e.g. missing or invalid file, robot cannot be connected to)           |
+| 1      | Error: ovladacka could not start (e.g. missing or invalid file, robot cannot be connected to), or an unexpected error (traceback) |
 | 2      | Invalid command line options                                                                            |
 | 3      | Connection to the robot was lost while running; data received until then were saved                     |
+
+Interrupting ovladacka with Ctrl+C ends it with the shell's usual status for SIGINT (130).
 
 ## Data exchange with robot
 ### Data sent from ovladacka to robot
