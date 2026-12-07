@@ -1,5 +1,6 @@
 import json
 import logging
+import pathlib
 import struct
 
 logger = logging.getLogger(__name__)
@@ -86,12 +87,15 @@ def _validate_definition(index, definition):
 def read_packet_definition(definition_file_name):
     """
     Read from a json file definition of packets coming from robot and check it is valid
-    :param definition_file_name: filename of the configuration file
+    :param definition_file_name: filename of the configuration file, or an importlib.resources Traversable (such as
+    the default cli.PACKET_DEF_FILE, which is not a file on disk when ovladacka is imported from a zip)
     :return: dictionary with packet id as a key - this dictionary holds another dictionary containing packet
     definitions, None if the file cannot be read, parsed or is not a valid packet definition
     """
     try:
-        with open(definition_file_name, 'r') as definition_file:
+        # A Traversable opens itself; a file name given as a string (e.g. with -p) is opened as a path
+        path = definition_file_name if hasattr(definition_file_name, 'open') else pathlib.Path(definition_file_name)
+        with path.open('r') as definition_file:
             definitions = json.load(definition_file)
     except OSError as e:
         logger.error(f'Cannot read packet definition file "{definition_file_name}": {e}')

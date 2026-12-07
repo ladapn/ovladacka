@@ -12,9 +12,12 @@ TEMPLATE_URL = 'https://github.com/ladapn/ovladacka/blob/master/connection.json.
 def user_config_file():
     """
     :return Path: connection.json in the user config folder, $XDG_CONFIG_HOME/ovladacka (~/.config/ovladacka if
-    XDG_CONFIG_HOME is not set)
+    XDG_CONFIG_HOME is not set to an absolute path)
     """
-    config_home = os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config'
+    config_home = os.environ.get('XDG_CONFIG_HOME', '')
+    if not os.path.isabs(config_home):
+        # Unset, empty or relative: the XDG Base Directory spec says to ignore a relative path
+        config_home = Path.home() / '.config'
     return Path(config_home) / 'ovladacka' / CONFIG_FILE_NAME
 
 
@@ -52,7 +55,7 @@ def read_connection_configuration(config_path=None):
         config_path = find_connection_configuration()
         if config_path is None:
             return None
-        logger.info(f'Using connection configuration file "{config_path}"')
+        logger.info(f'Using connection configuration file "{config_path.absolute()}"')
 
     try:
         with open(config_path, 'r') as config_file:

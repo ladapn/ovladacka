@@ -36,8 +36,9 @@ ovladacka looks for the connection configuration in this order and uses the firs
 1. the file given with `-c FILE`/`--config FILE`,
 2. `connection.json` in the current folder,
 3. `connection.json` in the user config folder: `~/.config/ovladacka/connection.json`, or 
-   `$XDG_CONFIG_HOME/ovladacka/connection.json` if `XDG_CONFIG_HOME` is set (the same path on Linux, macOS and 
-   Windows, where `~` is your user folder). `ovladacka --help` shows the exact path.
+   `$XDG_CONFIG_HOME/ovladacka/connection.json` if `XDG_CONFIG_HOME` is set to an absolute path (a relative one is 
+   ignored). This is the same path on Linux, macOS and Windows, where `~` is your user folder. `ovladacka --help` 
+   shows the exact path.
 
 If none is found, ovladacka stops with an error that lists where it looked. Putting `connection.json` in the user 
 config folder lets you run ovladacka from any folder; a `connection.json` in the root of the cloned repository is 

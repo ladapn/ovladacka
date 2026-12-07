@@ -75,6 +75,17 @@ class TestFindConnectionConfiguration(unittest.TestCase):
             self.assertEqual(connection_config_reader.user_config_file(),
                              self.cwd / '.config' / 'ovladacka' / 'connection.json')
 
+    def test_relative_xdg_config_home_is_ignored(self):
+        with mock.patch.dict(os.environ, {'XDG_CONFIG_HOME': 'relative/dir', 'HOME': str(self.cwd)}):
+            self.assertEqual(connection_config_reader.user_config_file(),
+                             self.cwd / '.config' / 'ovladacka' / 'connection.json')
+
+    def test_found_file_is_logged_with_absolute_path(self):
+        self._write(self.cwd / 'connection.json', 'cwd')
+        with self.assertLogs(connection_config_reader.logger, 'INFO') as logs:
+            connection_config_reader.read_connection_configuration()
+        self.assertIn(f'"{self.cwd / "connection.json"}"', logs.output[0])
+
     def test_current_folder(self):
         self._write(self.cwd / 'connection.json', 'cwd')
         self.assertEqual(connection_config_reader.read_connection_configuration(), {'BTLE': {'name': 'cwd'}})
