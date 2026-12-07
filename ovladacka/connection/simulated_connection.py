@@ -1,7 +1,7 @@
 import struct
 import time
 
-from connection.robot_connection import ConnectionLostError, RobotConnection
+from ovladacka.connection.robot_connection import ConnectionLostError, RobotConnection
 
 PACKET_PERIOD = 0.1
 STATUS_PACKET_ID = 80

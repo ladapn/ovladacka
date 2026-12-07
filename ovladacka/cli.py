@@ -1,24 +1,27 @@
 import argparse
 import logging
-import os
+from importlib import resources
 
-APP_DIR = os.path.dirname(os.path.abspath(__file__))
-CONFIG_FILE = os.path.join(APP_DIR, 'connection.json')
-PACKET_DEF_FILE = os.path.join(APP_DIR, 'packet_definition.json')
+from ovladacka.connection import connection_config_reader
+
+# The default packet definition is shipped inside the package (package data)
+PACKET_DEF_FILE = resources.files('ovladacka') / 'packet_definition.json'
 OUTPUT_DIR = 'robot_outputs'
-# Top-level names of ovladacka's own loggers; ovladacka.py logs as '__main__' when run as a script
-APP_LOGGERS = ('__main__', 'ovladacka', 'keyboard_manager', 'connection', 'data_parsers', 'data_writers')
+# Top-level names of ovladacka's own loggers: all modules log under 'ovladacka', and a module run with python -m
+# (e.g. python -m ovladacka.app) logs as '__main__'
+APP_LOGGERS = ('ovladacka', '__main__')
 
 
 def parse_args(argv=None):
     """Parse command line arguments"""
     parser = argparse.ArgumentParser(description='Control the wallckr robot and record the data it sends back')
-    parser.add_argument('-c', '--config', default=CONFIG_FILE,
-                        help='path to the connection configuration file '
-                             '(default: connection.json in the ovladacka folder)')
+    parser.add_argument('-c', '--config',
+                        help='path to the connection configuration file (default: connection.json in the current '
+                             'folder, or else in the user config folder, '
+                             f'{connection_config_reader.user_config_file()})')
     parser.add_argument('-p', '--packet-definition', default=PACKET_DEF_FILE,
                         help='path to the packet definition file '
-                             '(default: packet_definition.json in the ovladacka folder)')
+                             '(default: the packet_definition.json installed with ovladacka)')
     parser.add_argument('-o', '--output-dir', default=OUTPUT_DIR,
                         help=f'folder to write robot data into; each run gets its own subfolder '
                              f'(default: {OUTPUT_DIR} in the current folder)')

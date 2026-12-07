@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from unittest.mock import call, mock_open, patch
 
-from data_writers import packet_writer
+from ovladacka.data_writers import packet_writer
 
 USND_COLUMNS = ['front', 'right_front', 'right_center', 'right_back']
 USND_HEADER = 'tick_ms,front,right_front,right_center,right_back,right_min'
@@ -19,7 +19,7 @@ class PacketWriterTestCase(unittest.TestCase):
         expected_calls = [call('id,tick_ms,commit_id,battery_v_adc,total_i_adc,motor_i_adc,crc\r\n'),
                           call('80,433439,178771540,117,0,0,142\r\n')]
 
-        with patch('data_writers.packet_writer.open', mock_open()) as mocked_file:
+        with patch('ovladacka.data_writers.packet_writer.open', mock_open()) as mocked_file:
             header = ['id', 'tick_ms', 'commit_id', 'battery_v_adc', 'total_i_adc', 'motor_i_adc', 'crc']
             status_writer = packet_writer.StatusPacketWriter('/mock/path', header)
 
@@ -91,7 +91,7 @@ class PacketWriterTestCase(unittest.TestCase):
             path = os.path.join(temp_dir, 'usnd')
             ultrasound_writer = packet_writer.USNDPacketWriter(path, [100, 101, 102, 103], USND_COLUMNS)
             # Incomplete rows for ticks 10 and 20 first seen at host time 100.0 and 100.2, tick 30 at 100.6
-            with patch('data_writers.packet_writer.time.monotonic', side_effect=[100.0, 100.2, 100.6]):
+            with patch('ovladacka.data_writers.packet_writer.time.monotonic', side_effect=[100.0, 100.2, 100.6]):
                 ultrasound_writer.write_packet(100, [100, 10, 1, 91])
                 ultrasound_writer.write_packet(100, [100, 20, 2, 91])
                 ultrasound_writer.write_packet(101, [101, 10, 3, 91])

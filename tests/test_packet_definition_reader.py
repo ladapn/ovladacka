@@ -1,9 +1,14 @@
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
+import zipfile
+from pathlib import Path
 
-from data_parsers import packet_definition_reader
+from ovladacka import cli
+from ovladacka.data_parsers import packet_definition_reader
 
 
 class TestReadPacketDefinition(unittest.TestCase):
@@ -47,9 +52,46 @@ class TestReadPacketDefinition(unittest.TestCase):
                          {100: usnd_info, 101: usnd_info, 7: status_info})
 
     def test_shipped_definition_is_valid(self):
-        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'packet_definition.json')
-        packet_info = packet_definition_reader.read_packet_definition(path)
+        packet_info = packet_definition_reader.read_packet_definition(cli.PACKET_DEF_FILE)
         self.assertEqual(sorted(packet_info), [80, 100, 101, 102, 103])
+
+    def test_traversable_that_is_not_a_path(self):
+        """A Traversable that built-in open() does not accept, as importlib.resources gives for a zip import"""
+        zip_name = os.path.join(self.tmp.name, 'defs.zip')
+        with zipfile.ZipFile(zip_name, 'w') as zip_file:
+            zip_file.writestr('packet_definition.json', json.dumps([self._generic()]))
+        with zipfile.ZipFile(zip_name) as zip_file:
+            traversable = zipfile.Path(zip_file, 'packet_definition.json')
+            self.assertNotIsInstance(traversable, os.PathLike)
+            self.assertEqual(sorted(packet_definition_reader.read_packet_definition(traversable)), [80])
+
+    def test_missing_traversable(self):
+        zip_name = os.path.join(self.tmp.name, 'defs.zip')
+        with zipfile.ZipFile(zip_name, 'w') as zip_file:
+            zip_file.writestr('other.json', '[]')
+        with zipfile.ZipFile(zip_name) as zip_file, \
+                self.assertLogs(packet_definition_reader.logger, 'ERROR'):
+            missing = zipfile.Path(zip_file, 'packet_definition.json')
+            self.assertIsNone(packet_definition_reader.read_packet_definition(missing))
+
+    def test_default_definition_from_zipped_package(self):
+        """The default packet definition is loaded when the ovladacka package is imported from a zip"""
+        package_dir = Path(cli.__file__).resolve().parent
+        zip_name = os.path.join(self.tmp.name, 'ovladacka.zip')
+        with zipfile.ZipFile(zip_name, 'w') as zip_file:
+            for path in package_dir.rglob('*'):
+                if path.suffix in ('.py', '.json'):
+                    zip_file.write(path, path.relative_to(package_dir.parent).as_posix())
+        code = ('import sys; sys.path.insert(0, sys.argv[1]); '
+                'from ovladacka import cli; '
+                'from ovladacka.data_parsers import packet_definition_reader; '
+                'assert cli.__file__.startswith(sys.argv[1]), cli.__file__; '
+                'print(sorted(packet_definition_reader.read_packet_definition(cli.PACKET_DEF_FILE)))')
+        # -I: only the zip and site-packages are importable, not the repository folder
+        result = subprocess.run([sys.executable, '-I', '-c', code, zip_name], cwd=self.tmp.name,
+                                capture_output=True, text=True, check=False, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), '[80, 100, 101, 102, 103]')
 
     def test_top_level_not_list(self):
         self._assert_invalid(self._generic(), 'must be a list')

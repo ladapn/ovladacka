@@ -1,6 +1,6 @@
 import pathlib
 
-from data_writers import packet_writer
+from ovladacka.data_writers import packet_writer
 
 
 def prepare_output_folder(data_folder_name, master_folder_name='robot_outputs'):

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from data_writers import input_data_writer
+from ovladacka.data_writers import input_data_writer
 
 
 class InputDataWriterTestCase(unittest.TestCase):
@@ -103,7 +103,7 @@ class InputDataWriterTestCase(unittest.TestCase):
 
         with (
             tempfile.TemporaryDirectory() as tmp,
-            mock.patch('data_writers.packet_writer.time.monotonic', return_value=10.0) as monotonic,
+            mock.patch('ovladacka.data_writers.packet_writer.time.monotonic', return_value=10.0) as monotonic,
             input_data_writer.InputDataWriter(packet_definition, tmp, 'test_file') as in_writer,
         ):
             in_writer.write([(100, [100, 35267, 117, 91])])

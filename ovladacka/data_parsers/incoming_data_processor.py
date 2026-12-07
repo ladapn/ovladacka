@@ -1,6 +1,6 @@
 import logging
 
-from data_parsers import packet_parser
+from ovladacka.data_parsers import packet_parser
 
 logger = logging.getLogger(__name__)
 

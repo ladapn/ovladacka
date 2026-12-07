@@ -25,13 +25,14 @@ dev = [
 required-version = ">=0.11"
 
 [project.scripts]
-ovladacka = "ovladacka:run"
+ovladacka = "ovladacka.app:run"
 
-[tool.setuptools]
-# Only editable installs (uv sync, or pip install -e .) are supported: the default connection.json and
-# packet_definition.json are read from the repository next to cli.py and are not installed.
-py-modules = ["cli", "keyboard_manager", "ovladacka"]
-packages = ["connection", "data_parsers", "data_writers"]
+[tool.setuptools.packages.find]
+include = ["ovladacka*"]
+
+[tool.setuptools.package-data]
+# The default packet definition is part of the program and is loaded with importlib.resources
+ovladacka = ["packet_definition.json"]
 
 [tool.ruff]
 target-version = "py311"

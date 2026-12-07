@@ -1,7 +1,7 @@
 import unittest
 
-import keyboard_manager
-from keyboard_manager import QtCore
+from ovladacka import keyboard_manager
+from ovladacka.keyboard_manager import QtCore
 
 
 class TestKeyToRobotCommand(unittest.TestCase):

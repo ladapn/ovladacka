@@ -3,12 +3,15 @@ import os
 import unittest
 from unittest import mock
 
-import cli
+from ovladacka import app, cli, keyboard_manager
+from ovladacka.connection import btle_connection, connection_config_reader
+from ovladacka.data_parsers import incoming_data_processor, packet_definition_reader
 
 
 class TestParseArgs(unittest.TestCase):
     def test_default_config(self):
-        self.assertEqual(cli.parse_args([]).config, cli.CONFIG_FILE)
+        # None: connection.json is looked for in the default places
+        self.assertIsNone(cli.parse_args([]).config)
 
     def test_short_option(self):
         self.assertEqual(cli.parse_args(['-c', 'other.json']).config, 'other.json')
@@ -16,12 +19,12 @@ class TestParseArgs(unittest.TestCase):
     def test_long_option(self):
         self.assertEqual(cli.parse_args(['--config', 'other.json']).config, 'other.json')
 
-    def test_defaults_are_next_to_the_program(self):
+    def test_default_packet_definition_is_in_the_package(self):
         args = cli.parse_args([])
-        repo_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        self.assertEqual(args.config, os.path.join(repo_dir, 'connection.json'))
-        self.assertEqual(args.packet_definition, os.path.join(repo_dir, 'packet_definition.json'))
-        self.assertTrue(os.path.isfile(args.packet_definition))
+        package_dir = os.path.dirname(os.path.abspath(cli.__file__))
+        self.assertEqual(args.packet_definition, cli.PACKET_DEF_FILE)
+        self.assertEqual(os.path.dirname(os.path.abspath(str(args.packet_definition))), package_dir)
+        self.assertTrue(args.packet_definition.is_file())
 
     def test_output_dir(self):
         self.assertEqual(cli.parse_args([]).output_dir, 'robot_outputs')
@@ -63,10 +66,12 @@ class TestConfigureLogging(unittest.TestCase):
     def test_verbose_enables_debug_only_for_own_loggers(self):
         cli.configure_logging(verbose=True)
         self.basic_config.assert_called_once_with(level=logging.INFO)
-        for name in ('__main__', 'keyboard_manager', 'connection.btle_connection',
-                     'data_parsers.incoming_data_processor', 'data_writers.input_data_writer'):
-            self.assertTrue(logging.getLogger(name).isEnabledFor(logging.DEBUG), name)
+        for module in (app, keyboard_manager, btle_connection, connection_config_reader, incoming_data_processor,
+                       packet_definition_reader):
+            self.assertTrue(module.logger.isEnabledFor(logging.DEBUG), module.__name__)
+        self.assertTrue(logging.getLogger('__main__').isEnabledFor(logging.DEBUG))
         self.assertEqual(logging.getLogger('bleak').level, logging.NOTSET)
+        self.assertFalse(logging.getLogger('bleak').isEnabledFor(logging.DEBUG))
 
 
 if __name__ == '__main__':

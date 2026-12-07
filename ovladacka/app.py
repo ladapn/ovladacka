@@ -4,12 +4,12 @@ import queue
 import sys
 import time
 
-import keyboard_manager
-from cli import CONFIG_FILE, OUTPUT_DIR, PACKET_DEF_FILE, configure_logging, parse_args
-from connection import btle_connection, connection_config_reader, simulated_connection
-from connection.robot_connection import ConnectionLostError
-from data_parsers import incoming_data_processor, packet_definition_reader
-from data_writers import input_data_writer
+from ovladacka import keyboard_manager
+from ovladacka.cli import OUTPUT_DIR, PACKET_DEF_FILE, configure_logging, parse_args
+from ovladacka.connection import btle_connection, connection_config_reader, simulated_connection
+from ovladacka.connection.robot_connection import ConnectionLostError
+from ovladacka.data_parsers import incoming_data_processor, packet_definition_reader
+from ovladacka.data_writers import input_data_writer
 
 logger = logging.getLogger(__name__)
 
@@ -21,9 +21,11 @@ EXIT_ERROR = 1  # ovladacka could not start, e.g. a missing or invalid file, or 
 EXIT_CONNECTION_LOST = 3  # the connection was lost while running; data received until then were saved
 
 
-def main(config_file=CONFIG_FILE, packet_def_file=PACKET_DEF_FILE, output_dir=OUTPUT_DIR, simulate=False):
+def main(config_file=None, packet_def_file=PACKET_DEF_FILE, output_dir=OUTPUT_DIR, simulate=False):
     """
     Main entry point for the robot controller application
+    :param config_file: connection configuration file; None to look for connection.json in the default places (see
+    connection_config_reader.default_config_files())
     :return int: exit status, EXIT_OK on a normal quit, EXIT_ERROR or EXIT_CONNECTION_LOST on an error
     """
     incoming_data_queue = queue.Queue()
@@ -142,12 +144,6 @@ def run(argv=None):
     """
     args = parse_args(argv)
     configure_logging(args.verbose)
-    if args.packet_definition == PACKET_DEF_FILE and not os.path.isfile(PACKET_DEF_FILE):
-        # Only editable installs (pip install -e .) keep the default files next to the program
-        logger.error(f'Default packet definition file "{PACKET_DEF_FILE}" was not found. ovladacka is probably '
-                     'installed without -e; reinstall it with "pip install -e ." from the ovladacka repository, '
-                     'or pass the files explicitly with -p PACKET_DEFINITION (and -c CONFIG unless simulating)')
-        return EXIT_ERROR
     return main(args.config, args.packet_definition, args.output_dir, args.simulate)
 
 
