@@ -33,5 +33,16 @@ ovladacka = "ovladacka:run"
 py-modules = ["cli", "keyboard_manager", "ovladacka"]
 packages = ["connection", "data_parsers", "data_writers"]
 
+[tool.ruff]
+target-version = "py311"
+# The existing code is written to about 120 characters per line.
+line-length = 120
+
+[tool.ruff.lint]
+# The rule set is listed explicitly because ruff's default selection changes between versions.
+# E/W: pycodestyle, F: pyflakes, I: import sorting (isort), PIE: flake8-pie, SIM: flake8-simplify,
+# BLE: flake8-blind-except.
+select = ["E", "W", "F", "I", "PIE", "SIM", "BLE"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

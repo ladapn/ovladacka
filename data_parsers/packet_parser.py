@@ -6,14 +6,12 @@ class ParserException(Exception):
     Exception to be thrown when a packet cannot be parsed for any reason (e.g. incoming data is shorter
     than incoming data). Method __str__() holds the actual reason
     """
-    pass
 
 
 class ParserBadChecksum(Exception):
     """
     Exception to be thrown when a packet has a broken checksum
     """
-    pass
 
 
 def parse_raw_data(packet_structure, raw_data):

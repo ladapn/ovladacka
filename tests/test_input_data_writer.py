@@ -1,9 +1,10 @@
 import os
+import pathlib
 import tempfile
 import unittest
 from unittest import mock
+
 from data_writers import input_data_writer
-import pathlib
 
 
 class InputDataWriterTestCase(unittest.TestCase):
@@ -90,9 +91,8 @@ class InputDataWriterTestCase(unittest.TestCase):
 
     def test_unknown_writer(self):
         packet_definition = {5: {"header": ['a'], "writer": "fancy", "name": "x"}}
-        with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaises(ValueError):
-                input_data_writer.InputDataWriter(packet_definition, tmp, 'run')
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
+            input_data_writer.InputDataWriter(packet_definition, tmp, 'run')
 
     def test_flush_stale_writes_old_ultrasound_rows(self):
         packet_definition = {packet_id: {"structure": "<BIIB", "length": 10, "writer": "ultrasound",
@@ -101,16 +101,18 @@ class InputDataWriterTestCase(unittest.TestCase):
         packet_definition[80] = {"structure": "<BII", "length": 9, "writer": "generic", "name": "status",
                                  "header": ["id", "tick_ms", "commit_id"]}
 
-        with tempfile.TemporaryDirectory() as tmp, \
-                mock.patch('data_writers.packet_writer.time.monotonic', return_value=10.0) as monotonic:
-            with input_data_writer.InputDataWriter(packet_definition, tmp, 'test_file') as in_writer:
-                in_writer.write([(100, [100, 35267, 117, 91])])
-                usnd_file_name = os.path.join(tmp, 'test_file_ultrasound.csv')
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch('data_writers.packet_writer.time.monotonic', return_value=10.0) as monotonic,
+            input_data_writer.InputDataWriter(packet_definition, tmp, 'test_file') as in_writer,
+        ):
+            in_writer.write([(100, [100, 35267, 117, 91])])
+            usnd_file_name = os.path.join(tmp, 'test_file_ultrasound.csv')
 
-                monotonic.return_value = 20.0
-                in_writer.flush_stale()
-                with open(usnd_file_name, 'r') as test_file:
-                    actual = test_file.readlines()
+            monotonic.return_value = 20.0
+            in_writer.flush_stale()
+            with open(usnd_file_name, 'r') as test_file:
+                actual = test_file.readlines()
 
         expected = ['tick_ms,front,right_front,right_center,right_back,right_min\n', '35267,117,,,,\n']
         self.assertEqual(actual, expected)

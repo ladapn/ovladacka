@@ -1,7 +1,8 @@
 import os
 import tempfile
 import unittest
-from unittest.mock import patch, mock_open, call
+from unittest.mock import call, mock_open, patch
+
 from data_writers import packet_writer
 
 USND_COLUMNS = ['front', 'right_front', 'right_center', 'right_back']
@@ -78,7 +79,8 @@ class PacketWriterTestCase(unittest.TestCase):
 
             # Before close(), all but the last MAX_PENDING_ROWS rows must be on disk
             written_ticks = tick_count - packet_writer.MAX_PENDING_ROWS
-            self.assertEqual(read_lines(path), [USND_HEADER] + [f'{tick},10,11,12,,11' for tick in range(written_ticks)])
+            expected_rows = [f'{tick},10,11,12,,11' for tick in range(written_ticks)]
+            self.assertEqual(read_lines(path), [USND_HEADER] + expected_rows)
             self.assertEqual(len(ultrasound_writer.pending_rows), packet_writer.MAX_PENDING_ROWS)
 
             ultrasound_writer.close()

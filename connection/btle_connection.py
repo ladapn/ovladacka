@@ -1,9 +1,12 @@
 import asyncio
 import concurrent.futures
+import contextlib
 import logging
 import threading
 import time
+
 from bleak import BleakClient, BleakScanner
+
 from connection.robot_connection import ConnectionLostError, RobotConnection
 
 logger = logging.getLogger(__name__)
@@ -97,19 +100,15 @@ class BTLEConnection(RobotConnection):
     def _stop_loop(self):
         """Stop and clean up the background asyncio loop."""
         if self.loop:
-            try:
+            with contextlib.suppress(RuntimeError):
                 self.loop.call_soon_threadsafe(self.loop.stop)
-            except RuntimeError:
-                pass
 
         if self.thread:
             self.thread.join(timeout=5)
 
         if self.loop and not self.loop.is_closed():
-            try:
+            with contextlib.suppress(RuntimeError):
                 self.loop.close()
-            except RuntimeError:
-                pass
 
         self.loop = None
         self.thread = None
@@ -137,7 +136,9 @@ class BTLEConnection(RobotConnection):
                 )
                 if future.result():
                     return True
-            except Exception as e:
+            # _connect_async handles bleak's errors itself; anything else (e.g. from scheduling on the loop) must not
+            # stop the retries either
+            except Exception as e:  # noqa: BLE001
                 logger.warning('Connection attempt failed: %s', e)
 
             if tries == (number_of_retries - 1):
@@ -167,7 +168,10 @@ class BTLEConnection(RobotConnection):
             if not self.client.is_connected:
                 raise ConnectionLostError('Robot disconnected while connecting')
             return True
-        except Exception as e:
+        # Bleak's exceptions differ by platform backend (BleakError, OSError, asyncio.TimeoutError, ...), and the
+        # ConnectionLostError above is raised to land here too; any of them means this attempt failed, and the client
+        # must be abandoned
+        except Exception as e:  # noqa: BLE001
             logger.warning(f'Connection error: {e}')
             await self._abandon_client()
             return False
@@ -179,7 +183,8 @@ class BTLEConnection(RobotConnection):
         if client is not None:
             try:
                 await client.disconnect()
-            except Exception as e:
+            # Best-effort cleanup after a failed attempt: a failing disconnect must not hide the original error
+            except Exception as e:  # noqa: BLE001
                 logger.warning(f'Disconnect error: {e}')
 
     def wait_for_notifications(self, timeout):
@@ -241,7 +246,8 @@ class BTLEConnection(RobotConnection):
                 )
                 try:
                     future.result(timeout=5)
-                except Exception as e:
+                # Best-effort: whatever bleak raises, the connection is torn down below
+                except Exception as e:  # noqa: BLE001
                     logger.warning(f'Disconnect error: {e}')
 
             self._connected = False

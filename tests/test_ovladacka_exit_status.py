@@ -122,6 +122,7 @@ def test_script_exits_with_status(tmp_path):
     """Running ovladacka.py as a script passes the status on to the shell"""
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
     result = subprocess.run([sys.executable, ovladacka.__file__, '--simulate', '-o', str(tmp_path),
-                             '-p', str(tmp_path / 'missing.json')], env=env, capture_output=True, text=True, check=False, timeout=60)
+                             '-p', str(tmp_path / 'missing.json')],
+                            env=env, capture_output=True, text=True, check=False, timeout=60)
     assert result.returncode == ovladacka.EXIT_ERROR
     assert 'Cannot load packet definition' in result.stderr
