@@ -136,7 +136,8 @@ class BTLEConnection(RobotConnection):
                 )
                 if future.result():
                     return True
-            # A failed attempt must not stop the retries, whatever bleak or its platform backend raised
+            # _connect_async handles bleak's errors itself; anything else (e.g. from scheduling on the loop) must not
+            # stop the retries either
             except Exception as e:  # noqa: BLE001
                 logger.warning('Connection attempt failed: %s', e)
 
@@ -167,8 +168,9 @@ class BTLEConnection(RobotConnection):
             if not self.client.is_connected:
                 raise ConnectionLostError('Robot disconnected while connecting')
             return True
-        # Bleak's exceptions differ by platform backend (BleakError, OSError, asyncio.TimeoutError, ...); any of them
-        # means this attempt failed, and the client must be abandoned
+        # Bleak's exceptions differ by platform backend (BleakError, OSError, asyncio.TimeoutError, ...), and the
+        # ConnectionLostError above is raised to land here too; any of them means this attempt failed, and the client
+        # must be abandoned
         except Exception as e:  # noqa: BLE001
             logger.warning(f'Connection error: {e}')
             await self._abandon_client()
